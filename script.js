@@ -32,8 +32,26 @@ function openPage(page) {
 
     pageTitle.textContent = pageNames[page];
 
-    pageContent.textContent =
-        "Раздел «" + pageNames[page] + "» пока находится в разработке.";
+    const financePage = document.getElementById("financePage");
+
+    if (page === "finance") {
+        financePage.hidden = false;
+        pageContent.querySelectorAll(".placeholder").forEach(el => el.remove());
+    } else {
+        financePage.hidden = true;
+
+        let placeholder = document.getElementById("pagePlaceholder");
+
+        if (!placeholder) {
+            placeholder = document.createElement("p");
+            placeholder.id = "pagePlaceholder";
+            placeholder.className = "placeholder";
+            pageContent.appendChild(placeholder);
+        }
+
+        placeholder.textContent =
+            "Раздел «" + pageNames[page] + "» пока находится в разработке.";
+    }
 
     window.scrollTo(0, 0);
 }

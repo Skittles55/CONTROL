@@ -107,8 +107,38 @@
             <h2 id="pageTitle">Раздел</h2>
 
             <div id="pageContent">
-                Здесь будет содержимое раздела.
+
+    <div id="financePage" hidden>
+
+        <div class="finance-summary">
+            <span>ТЕКУЩИЙ БАЛАНС</span>
+            <h2 id="financeBalance">0 ₽</h2>
+
+            <div class="finance-stats">
+                <div>
+                    <span>Доходы</span>
+                    <strong id="financeIncome">+0 ₽</strong>
+                </div>
+
+                <div>
+                    <span>Расходы</span>
+                    <strong id="financeExpense">−0 ₽</strong>
+                </div>
             </div>
+        </div>
+
+        <button id="addIncome">+ Добавить доход</button>
+        <button id="addExpense">− Добавить расход</button>
+
+        <h3>История операций</h3>
+
+        <div id="transactions">
+            <p>Операций пока нет</p>
+        </div>
+
+    </div>
+
+</div>
         </main>
 
         <footer>
