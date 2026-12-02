@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -5,16 +6,109 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>CONTROL</title>
-    <link rel="stylesheet" href="style.css">
 
+    <link rel="stylesheet" href="style.css">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 
-    <h1>CONTROL</h1>
-    <p>Твоё личное пространство для управления жизнью.</p>
+    <div class="app">
 
-    <<script src="script.js"></script>>
+        <header class="header">
+            <div>
+                <span class="subtitle">PERSONAL MANAGEMENT</span>
+                <h1>CONTROL<span>.</span></h1>
+            </div>
 
+            <button class="settings" id="settingsButton">⚙</button>
+        </header>
+
+        <main>
+
+            <section class="balance-card">
+                <span class="card-label">ОБЩИЙ БАЛАНС</span>
+                <h2 id="balance">0 ₽</h2>
+
+                <div class="balance-details">
+                    <div>
+                        <span>Доходы</span>
+                        <strong id="income">+0 ₽</strong>
+                    </div>
+
+                    <div>
+                        <span>Расходы</span>
+                        <strong id="expense">−0 ₽</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-heading">
+                    <h2>Рабочее пространство</h2>
+                    <span>01 — 07</span>
+                </div>
+
+                <div class="modules">
+
+                    <button class="module" data-page="finance">
+                        <span class="module-icon">₽</span>
+                        <strong>Финансы</strong>
+                        <small>Доходы и расходы</small>
+                    </button>
+
+                    <button class="module" data-page="calendar">
+                        <span class="module-icon">▦</span>
+                        <strong>Календарь</strong>
+                        <small>События и планы</small>
+                    </button>
+
+                    <button class="module" data-page="tasks">
+                        <span class="module-icon">☷</span>
+                        <strong>Задачи</strong>
+                        <small>Твои дела</small>
+                    </button>
+
+                    <button class="module" data-page="goals">
+                        <span class="module-icon">◎</span>
+                        <strong>Цели</strong>
+                        <small>Твои достижения</small>
+                    </button>
+
+                    <button class="module" data-page="notes">
+                        <span class="module-icon">▤</span>
+                        <strong>Заметки</strong>
+                        <small>Твои записи</small>
+                    </button>
+
+                    <button class="module" data-page="analytics">
+                        <span class="module-icon">▥</span>
+                        <strong>Аналитика</strong>
+                        <small>Статистика</small>
+                    </button>
+
+                    <button class="module" data-page="habits">
+                        <span class="module-icon">↗</span>
+                        <strong>Привычки</strong>
+                        <small>Ежедневный прогресс</small>
+                    </button>
+
+                    <button class="module" data-page="settings">
+                        <span class="module-icon">⚙</span>
+                        <strong>Настройки</strong>
+                        <small>Параметры приложения</small>
+                    </button>
+
+                </div>
+            </section>
+
+        </main>
+
+        <footer>
+            CONTROL SYSTEM · VERSION 1.0
+        </footer>
+
+    </div>
+
+    <script src="script.js"></script>
 </body>
 </html>
