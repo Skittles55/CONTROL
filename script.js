@@ -1,3 +1,4 @@
+
 const tg = window.Telegram?.WebApp;
 
 if (tg) {
@@ -10,6 +11,7 @@ const contentPage = document.getElementById("contentPage");
 const pageTitle = document.getElementById("pageTitle");
 const pageContent = document.getElementById("pageContent");
 const backButton = document.getElementById("backButton");
+const settingsButton = document.getElementById("settingsButton");
 
 const pageNames = {
     finance: "Финансы",
@@ -33,19 +35,12 @@ function openPage(page) {
     pageContent.textContent =
         "Раздел «" + pageNames[page] + "» пока находится в разработке.";
 
-    if (tg?.HapticFeedback) {
-        tg.HapticFeedback.impactOccurred("light");
-    }
-
     window.scrollTo(0, 0);
 }
 
-const modules = document.querySelectorAll(".module");
-
-modules.forEach((module) => {
+document.querySelectorAll(".module").forEach((module) => {
     module.addEventListener("click", () => {
-        const page = module.dataset.page;
-        openPage(page);
+        openPage(module.dataset.page);
     });
 });
 
@@ -54,6 +49,10 @@ backButton.addEventListener("click", () => {
     homePage.hidden = false;
 
     window.scrollTo(0, 0);
+});
+
+settingsButton.addEventListener("click", () => {
+    openPage("settings");
 });
 
 console.log("CONTROL успешно загружен");
