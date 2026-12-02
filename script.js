@@ -1,17 +1,16 @@
+const tg = window.Telegram?.WebApp;
 
-const tg = window.Telegram.WebApp;
+if (tg) {
+    tg.ready();
+    tg.expand();
+}
 
-tg.ready();
-tg.expand();
-
-// Находим основные элементы
 const homePage = document.getElementById("homePage");
 const contentPage = document.getElementById("contentPage");
 const pageTitle = document.getElementById("pageTitle");
 const pageContent = document.getElementById("pageContent");
 const backButton = document.getElementById("backButton");
 
-// Названия разделов
 const pageNames = {
     finance: "Финансы",
     calendar: "Календарь",
@@ -23,7 +22,6 @@ const pageNames = {
     settings: "Настройки"
 };
 
-// Открытие раздела
 function openPage(page) {
     homePage.hidden = true;
     contentPage.hidden = false;
@@ -36,7 +34,6 @@ function openPage(page) {
     }
 }
 
-// Нажатия на карточки
 const modules = document.querySelectorAll(".module");
 
 modules.forEach((module) => {
@@ -46,7 +43,6 @@ modules.forEach((module) => {
     });
 });
 
-// Возвращение на главную
 backButton.addEventListener("click", () => {
     contentPage.hidden = true;
     homePage.hidden = false;
