@@ -135,6 +135,41 @@
         <div id="transactions">
             <p>Операций пока нет</p>
         </div>
+        <div id="transactionModal" class="modal" hidden>
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <h3 id="modalTitle">Новая операция</h3>
+            <button id="closeModal">✕</button>
+        </div>
+
+        <label for="transactionAmount">Сумма</label>
+        <input
+            type="number"
+            id="transactionAmount"
+            placeholder="Например, 1500"
+            min="1"
+        >
+
+        <label for="transactionCategory">Категория</label>
+        <select id="transactionCategory">
+            <option value="">Выбери категорию</option>
+            <option value="Зарплата">Зарплата</option>
+            <option value="Подработка">Подработка</option>
+            <option value="Подарок">Подарок</option>
+            <option value="Продукты">Продукты</option>
+            <option value="Транспорт">Транспорт</option>
+            <option value="Развлечения">Развлечения</option>
+            <option value="Покупки">Покупки</option>
+            <option value="Другое">Другое</option>
+        </select>
+
+        <button id="saveTransaction">Сохранить операцию</button>
+
+    </div>
+
+</div>
 
     </div>
 
