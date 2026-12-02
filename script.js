@@ -23,15 +23,21 @@ const pageNames = {
 };
 
 function openPage(page) {
+    if (!pageNames[page]) return;
+
     homePage.hidden = true;
     contentPage.hidden = false;
 
-    pageTitle.textContent = pageNames[page] || "Раздел";
-    pageContent.textContent = "Раздел «" + pageTitle.textContent + "» пока находится в разработке.";
+    pageTitle.textContent = pageNames[page];
 
-    if (tg.HapticFeedback) {
+    pageContent.textContent =
+        "Раздел «" + pageNames[page] + "» пока находится в разработке.";
+
+    if (tg?.HapticFeedback) {
         tg.HapticFeedback.impactOccurred("light");
     }
+
+    window.scrollTo(0, 0);
 }
 
 const modules = document.querySelectorAll(".module");
@@ -46,6 +52,8 @@ modules.forEach((module) => {
 backButton.addEventListener("click", () => {
     contentPage.hidden = true;
     homePage.hidden = false;
+
+    window.scrollTo(0, 0);
 });
 
 console.log("CONTROL успешно загружен");

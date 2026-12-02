@@ -174,6 +174,8 @@ button {
     outline: none;
 }
 
+
+
 @media (max-width: 360px) {
     .app {
         padding: 22px 14px;
@@ -185,5 +187,47 @@ button {
 
     .module {
         padding: 13px;
+    }
+}
+
+[hidden] {
+    display: none !important;
+}
+
+#homePage,
+#contentPage {
+    width: 100%;
+}
+
+#contentPage {
+    min-height: 75vh;
+    animation: pageAppear 0.2s ease;
+}
+
+#backButton {
+    background: #202226;
+    color: #F5F5F5;
+    border: 1px solid #303238;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 14px;
+    margin-bottom: 30px;
+    cursor: pointer;
+}
+
+#pageTitle {
+    font-size: 26px;
+    font-weight: 500;
+    margin-bottom: 20px;
+}
+
+@keyframes pageAppear {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }
