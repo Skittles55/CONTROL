@@ -98,7 +98,9 @@ document.getElementById("closeModal").addEventListener("click", () => {
     transactionModal.hidden = true;
 });
 
-let transactions = [];
+let transactions = JSON.parse(
+    localStorage.getItem("controlTransactions") || "[]"
+);
 
 function updateFinance() {
     let income = 0;
@@ -162,12 +164,17 @@ document.getElementById("saveTransaction").addEventListener("click", () => {
     }
 
     transactions.push({
-        type: transactionType,
-        amount: amount,
-        category: category
-    });
+    type: transactionType,
+    amount: amount,
+    category: category
+});
 
-    updateFinance();
+localStorage.setItem(
+    "controlTransactions",
+    JSON.stringify(transactions)
+);
+
+updateFinance();
 
     transactionAmount.value = "";
     transactionCategory.value = "";
