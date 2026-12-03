@@ -110,6 +110,17 @@
 
     <div id="financePage" hidden>
 
+        <div class="finance-period">
+    <label for="financePeriod">Период отображения</label>
+    <select id="financePeriod">
+        <option value="day">Сегодня</option>
+        <option value="week">Эта неделя</option>
+        <option value="month" selected>Этот месяц</option>
+        <option value="year">Этот год</option>
+        <option value="all">Всё время</option>
+    </select>
+</div>
+
         <div class="finance-summary">
             <span>ТЕКУЩИЙ БАЛАНС</span>
             <h2 id="financeBalance">0 ₽</h2>
@@ -135,41 +146,57 @@
         <div id="transactions">
             <p>Операций пока нет</p>
         </div>
-        <div id="transactionModal" class="modal" hidden>
-
+     
+<div id="transactionModal" class="modal" hidden>
     <div class="modal-content">
 
         <div class="modal-header">
-            <h3 id="modalTitle">Новая операция</h3>
-            <button id="closeModal">✕</button>
+            <div>
+                <span class="modal-eyebrow">CONTROL / FINANCE</span>
+                <h3 id="modalTitle">Новый доход</h3>
+            </div>
+            <button id="closeModal" type="button">✕</button>
         </div>
 
-        <label for="transactionAmount">Сумма</label>
-        <input
-            type="number"
-            id="transactionAmount"
-            placeholder="Например, 1500"
-            min="1"
-        >
+        <div class="amount-section">
+            <label for="transactionAmount">СУММА ОПЕРАЦИИ</label>
+            <div class="amount-input-wrap">
+                <input
+                    type="number"
+                    id="transactionAmount"
+                    placeholder="0"
+                    min="1"
+                >
+                <span>₽</span>
+            </div>
+        </div>
 
-        <label for="transactionCategory">Категория</label>
-        <select id="transactionCategory">
-            <option value="">Выбери категорию</option>
-            <option value="Зарплата">Зарплата</option>
-            <option value="Подработка">Подработка</option>
-            <option value="Подарок">Подарок</option>
-            <option value="Продукты">Продукты</option>
-            <option value="Транспорт">Транспорт</option>
-            <option value="Развлечения">Развлечения</option>
-            <option value="Покупки">Покупки</option>
-            <option value="Другое">Другое</option>
-        </select>
+        <div class="account-section">
+    <label>ОТКУДА ДЕНЬГИ?</label>
 
-        <button id="saveTransaction">Сохранить операцию</button>
-
+    <div id="accountOptions" class="account-options">
+        <p>Загрузка счетов...</p>
     </div>
 
+    <select id="transactionAccount" hidden>
+        <option value="">Загрузка счетов...</option>
+    </select>
 </div>
+
+        <div class="category-section">
+            <label for="transactionCategory">КАТЕГОРИЯ</label>
+            <select id="transactionCategory">
+                <option value="">Выбери категорию</option>
+            </select>
+        </div>
+
+        <button id="saveTransaction" type="button">
+            Сохранить операцию
+        </button>
+
+    </div>
+</div>
+
 
     </div>
 
