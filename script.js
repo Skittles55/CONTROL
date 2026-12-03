@@ -122,6 +122,15 @@ function updateFinance() {
 
     document.getElementById("financeExpense").textContent =
         "−" + expense.toLocaleString("ru-RU") + " ₽";
+        document.getElementById("balance").textContent =
+            (income - expense).toLocaleString("ru-RU") + " ₽";
+
+        document.getElementById("income").textContent =
+            "+" + income.toLocaleString("ru-RU") + " ₽";
+
+        document.getElementById("expense").textContent =
+             "−" + expense.toLocaleString("ru-RU") + " ₽";
+   
 
     const list = document.getElementById("transactions");
     list.innerHTML = "";
@@ -153,6 +162,8 @@ function updateFinance() {
         list.appendChild(row);
     });
 }
+
+updateFinance();
 
 document.getElementById("saveTransaction").addEventListener("click", () => {
     const amount = Number(transactionAmount.value);
