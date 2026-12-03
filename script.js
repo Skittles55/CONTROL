@@ -313,6 +313,14 @@ console.log("CONTROL успешно загружен");
 authorize().then((success) => {
     showAuthStatus(success);
 
+    const status = document.getElementById("controlAuthStatus");
+
+    if (success) {
+        status.textContent = "CONTROL подключён к серверу. Токен получен.";
+    } else {
+        status.textContent = "Ошибка подключения. Токен не получен.";
+    }
+
     console.log(
         success
             ? "CONTROL: авторизация успешна"
