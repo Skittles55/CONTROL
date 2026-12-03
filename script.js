@@ -323,13 +323,28 @@ authorize().then((success) => {
         Authorization: `Bearer ${authToken}`
     }
 })
-.then(response => response.json())
-.then(data => {
-    console.log("ПРОВЕРКА СЧЕТОВ:", data);
+.then(async (response) => {
+    if (!response.ok) {
+        status.textContent = `Ошибка проверки счетов: HTTP ${response.status}`;
+        return;
+    }
+
+    const accounts = await response.json();
+
+    if (!Array.isArray(accounts)) {
+        status.textContent = "Ошибка: сервер вернул неверный формат";
+        return;
+    }
+
+    status.textContent = accounts.length > 0
+        ? `PostgreSQL: найдено счетов — ${accounts.length}`
+        : "PostgreSQL доступен, счетов пока нет";
 })
-.catch(error => {
-    console.error("ОШИБКА СЧЕТОВ:", error);
+.catch((error) => {
+    console.error("Ошибка проверки счетов:", error);
+    status.textContent = "Ошибка запроса счетов";
 });
+
     } else {
         status.textContent = "Ошибка подключения. Токен не получен.";
     }
