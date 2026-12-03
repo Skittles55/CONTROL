@@ -191,46 +191,6 @@ const transactionType = document.getElementById("transactionType");
 const transactionModal = document.getElementById("transactionModal");
 const saveTransaction = document.getElementById("saveTransaction");
 
-
-let financeAccounts = [];
-let financeCategories = [];
-
-async function loadFinanceData() {
-    try {
-        const headers = {
-            Authorization: `Bearer ${authToken}`
-        };
-
-        const [accountsResponse, categoriesResponse] = await Promise.all([
-            fetch(`${API_URL}/finance/accounts`, { headers }),
-            fetch(`${API_URL}/finance/categories`, { headers })
-        ]);
-
-        if (!accountsResponse.ok || !categoriesResponse.ok) {
-            throw new Error("Не удалось загрузить финансовые данные");
-        }
-
-        financeAccounts = await accountsResponse.json();
-        financeCategories = await categoriesResponse.json();
-
-        transactionCategory.innerHTML =
-            '<option value="">Выбери категорию</option>';
-
-        financeCategories.forEach((category) => {
-            const option = document.createElement("option");
-            option.value = category.id;
-            option.textContent = category.name;
-            option.dataset.type = category.category_type;
-            transactionCategory.appendChild(option);
-        });
-
-        console.log("Финансовые данные загружены");
-    } catch (error) {
-        console.error("Ошибка загрузки финансовых данных:", error);
-    }
-}
-
-
 function updateFinance() {
     let income = 0;
     let expense = 0;
@@ -303,55 +263,24 @@ function updateFinance() {
 updateFinance();
 
 if (saveTransaction) {
-    
-saveTransaction.addEventListener("click", async () => {
-    const amount = Number(transactionAmount?.value);
-    const categoryId = Number(transactionCategory?.value);
-    const category = financeCategories.find(
-        item => item.id === categoryId
-    );
+    saveTransaction.addEventListener("click", () => {
+        const amount = Number(transactionAmount?.value);
+        const category = transactionCategory?.value;
 
-    const account = financeAccounts.find(item => item.is_active);
-
-    if (
-        !Number.isFinite(amount) ||
-        amount <= 0 ||
-        !category ||
-        !account ||
-        !authToken
-    ) {
-        alert("Проверь сумму, категорию и наличие счёта");
-        return;
-    }
-
-    try {
-        const response = await fetch(`${API_URL}/finance/transactions`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${authToken}`
-            },
-            body: JSON.stringify({
-                account_id: account.id,
-                category_id: category.id,
-                transaction_type: category.category_type,
-                amount: amount,
-                occurred_at: new Date().toISOString(),
-                comment: null
-            })
-        });
-
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(JSON.stringify(error));
+        if (
+            !Number.isFinite(amount) ||
+            amount <= 0 ||
+            !category ||
+            !transactionType
+        ) {
+            alert("Укажи корректную сумму и категорию");
+            return;
         }
 
-        const savedTransaction = await response.json();
-
         transactions.push({
-            type: savedTransaction.transaction_type,
-            amount: Number(savedTransaction.amount),
-            category: category.name
+            type: transactionType.value,
+            amount: amount,
+            category: category
         });
 
         localStorage.setItem(
@@ -361,22 +290,19 @@ saveTransaction.addEventListener("click", async () => {
 
         updateFinance();
 
-        transactionAmount.value = "";
-        transactionCategory.value = "";
-        transactionModal.hidden = true;
+        if (transactionAmount) {
+            transactionAmount.value = "";
+        }
 
-        alert("Операция сохранена");
+        if (transactionCategory) {
+            transactionCategory.value = "";
+        }
 
-    } catch (error) {
-        console.error("Ошибка сохранения операции:", error);
-        alert("Не удалось сохранить операцию. Проверь подключение.");
-    }
-});
-
-
-
-
-
+        if (transactionModal) {
+            transactionModal.hidden = true;
+        }
+    });
+}
 
 // ==============================
 // ЗАПУСК
@@ -391,8 +317,6 @@ authorize().then((success) => {
 
     if (success) {
         status.textContent = "CONTROL подключён к серверу. Токен получен.";
-
-        loadFinanceData();
         
         fetch(`${API_URL}/finance/accounts`, {
     headers: {
