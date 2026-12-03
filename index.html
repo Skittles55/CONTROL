@@ -110,9 +110,20 @@
 
     <div id="financePage" hidden>
 
-        <div class="finance-period">
-    <label for="financePeriod">Период отображения</label>
-    <select id="financePeriod">
+   <div class="finance-period">
+    <div class="period-heading">
+        <label>ПЕРИОД ОТОБРАЖЕНИЯ</label>
+    </div>
+
+    <div class="period-options">
+        <button type="button" class="period-option" data-period="day">Сегодня</button>
+        <button type="button" class="period-option" data-period="week">Неделя</button>
+        <button type="button" class="period-option active" data-period="month">Месяц</button>
+        <button type="button" class="period-option" data-period="year">Год</button>
+        <button type="button" class="period-option" data-period="all">Всё время</button>
+    </div>
+
+    <select id="financePeriod" hidden>
         <option value="day">Сегодня</option>
         <option value="week">Эта неделя</option>
         <option value="month" selected>Этот месяц</option>

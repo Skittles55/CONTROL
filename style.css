@@ -557,3 +557,55 @@ button {
     font-size: 12px;
     cursor: pointer;
 }
+
+/* FINANCE PERIOD SELECTOR */
+
+.finance-period {
+    margin: 22px 0;
+}
+
+.period-heading {
+    margin-bottom: 12px;
+}
+
+.period-heading label {
+    color: #858991;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.period-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.period-option {
+    min-height: 42px;
+    padding: 10px 8px;
+    border: 1px solid #292c32;
+    border-radius: 12px;
+    background: #17191e;
+    color: #a4a7ae;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.period-option.active {
+    background: #252a32;
+    border-color: #8d929c;
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px #8d929c;
+}
+
+.period-option:active {
+    transform: scale(0.97);
+}
+
+@media (max-width: 360px) {
+    .period-options {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

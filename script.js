@@ -77,6 +77,9 @@ function showAuthStatus(success) {
     status.style.border = success
         ? "1px solid #6b9b78"
         : "1px solid #b66b6b";
+            setTimeout(() => {
+        status.remove();
+    }, 5000);
 }
 
 // ==============================
@@ -545,11 +548,35 @@ document.getElementById("saveTransaction")?.addEventListener("click", () => {
 });
 
 
-updateFinance();
+const financePeriod = document.getElementById("financePeriod");
+const periodButtons = document.querySelectorAll(".period-option");
 
-document.getElementById("financePeriod")?.addEventListener("change", () => {
+periodButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        const period = button.dataset.period;
+
+        financePeriod.value = period;
+
+        periodButtons.forEach(item => {
+            item.classList.toggle("active", item === button);
+        });
+
+        updateFinance();
+    });
+});
+
+financePeriod?.addEventListener("change", () => {
+    periodButtons.forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.period === financePeriod.value
+        );
+    });
+
     updateFinance();
 });
+
+updateFinance();
 
 // ==============================
 // ЗАПУСК
