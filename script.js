@@ -317,6 +317,19 @@ authorize().then((success) => {
 
     if (success) {
         status.textContent = "CONTROL подключён к серверу. Токен получен.";
+        
+        fetch(`${API_URL}/finance/accounts`, {
+    headers: {
+        Authorization: `Bearer ${authToken}`
+    }
+})
+.then(response => response.json())
+.then(data => {
+    console.log("ПРОВЕРКА СЧЕТОВ:", data);
+})
+.catch(error => {
+    console.error("ОШИБКА СЧЕТОВ:", error);
+});
     } else {
         status.textContent = "Ошибка подключения. Токен не получен.";
     }
