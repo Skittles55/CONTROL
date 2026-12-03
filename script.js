@@ -6,6 +6,88 @@ if (tg) {
     tg.expand();
 }
 
+const API_URL = "https://control-backend-1g03.onrender.com";
+
+let authToken = null;
+
+// ==============================
+// АВТОРИЗАЦИЯ
+// ==============================
+
+async function authorize() {
+    if (!tg || !tg.initData) {
+        console.error("CONTROL необходимо открыть через Telegram");
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/auth/telegram`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                init_data: tg.initData
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Ошибка авторизации: " + response.status);
+        }
+
+        const data = await response.json();
+
+        if (!data.access_token) {
+            throw new Error("Сервер не вернул токен авторизации");
+        }
+
+        authToken = data.access_token;
+
+        return true;
+
+    } catch (error) {
+        console.error("Ошибка авторизации CONTROL:", error);
+        return false;
+    }
+}
+
+function showAuthStatus(success) {
+    let status = document.getElementById("controlAuthStatus");
+
+    if (!status) {
+        status = document.createElement("div");
+        status.id = "controlAuthStatus";
+
+        status.style.cssText = `
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            z-index: 99999;
+            padding: 12px;
+            border-radius: 10px;
+            background: #25282e;
+            color: white;
+            text-align: center;
+            font-size: 14px;
+        `;
+
+        document.body.prepend(status);
+    }
+
+    status.textContent = success
+        ? "CONTROL подключён к серверу"
+        : "Не удалось подключиться к серверу";
+
+    status.style.border = success
+        ? "1px solid #6b9b78"
+        : "1px solid #b66b6b";
+}
+
+// ==============================
+// ЭЛЕМЕНТЫ ИНТЕРФЕЙСА
+// ==============================
+
 const homePage = document.getElementById("homePage");
 const contentPage = document.getElementById("contentPage");
 const pageTitle = document.getElementById("pageTitle");
@@ -24,6 +106,10 @@ const pageNames = {
     settings: "Настройки"
 };
 
+// ==============================
+// НАВИГАЦИЯ
+// ==============================
+
 function openPage(page) {
     if (!pageNames[page]) return;
 
@@ -36,7 +122,11 @@ function openPage(page) {
 
     if (page === "finance") {
         financePage.hidden = false;
-        pageContent.querySelectorAll(".placeholder").forEach(el => el.remove());
+
+        pageContent
+            .querySelectorAll(".placeholder")
+            .forEach(el => el.remove());
+
     } else {
         financePage.hidden = true;
 
@@ -62,77 +152,82 @@ document.querySelectorAll(".module").forEach((module) => {
     });
 });
 
-backButton.addEventListener("click", () => {
-    contentPage.hidden = true;
-    homePage.hidden = false;
+if (backButton) {
+    backButton.addEventListener("click", () => {
+        contentPage.hidden = true;
+        homePage.hidden = false;
 
-    window.scrollTo(0, 0);
-});
+        window.scrollTo(0, 0);
+    });
+}
 
-settingsButton.addEventListener("click", () => {
-    openPage("settings");
-});
+if (settingsButton) {
+    settingsButton.addEventListener("click", () => {
+        openPage("settings");
+    });
+}
 
-console.log("CONTROL успешно загружен");
+// ==============================
+// ФИНАНСЫ — ТЕКУЩАЯ ЛОКАЛЬНАЯ ВЕРСИЯ
+// ==============================
 
-const transactionModal = document.getElementById("transactionModal");
-const modalTitle = document.getElementById("modalTitle");
+let transactions = [];
+
+try {
+    const savedTransactions = JSON.parse(
+        localStorage.getItem("controlTransactions") || "[]"
+    );
+
+    transactions = Array.isArray(savedTransactions)
+        ? savedTransactions
+        : [];
+} catch (error) {
+    console.error("Ошибка загрузки операций:", error);
+}
+
 const transactionAmount = document.getElementById("transactionAmount");
 const transactionCategory = document.getElementById("transactionCategory");
-
-let transactionType = "income";
-
-document.getElementById("addIncome").addEventListener("click", () => {
-    transactionType = "income";
-    modalTitle.textContent = "Новый доход";
-    transactionModal.hidden = false;
-});
-
-document.getElementById("addExpense").addEventListener("click", () => {
-    transactionType = "expense";
-    modalTitle.textContent = "Новый расход";
-    transactionModal.hidden = false;
-});
-
-document.getElementById("closeModal").addEventListener("click", () => {
-    transactionModal.hidden = true;
-});
-
-let transactions = JSON.parse(
-    localStorage.getItem("controlTransactions") || "[]"
-);
+const transactionType = document.getElementById("transactionType");
+const transactionModal = document.getElementById("transactionModal");
+const saveTransaction = document.getElementById("saveTransaction");
 
 function updateFinance() {
     let income = 0;
     let expense = 0;
 
     transactions.forEach((item) => {
+        const amount = Number(item.amount) || 0;
+
         if (item.type === "income") {
-            income += item.amount;
+            income += amount;
         } else {
-            expense += item.amount;
+            expense += amount;
         }
     });
 
-    document.getElementById("financeBalance").textContent =
-        (income - expense).toLocaleString("ru-RU") + " ₽";
+    const balanceValue = (income - expense).toLocaleString("ru-RU");
 
-    document.getElementById("financeIncome").textContent =
-        "+" + income.toLocaleString("ru-RU") + " ₽";
+    const elements = {
+        financeBalance: balanceValue + " ₽",
+        financeIncome: "+" + income.toLocaleString("ru-RU") + " ₽",
+        financeExpense: "−" + expense.toLocaleString("ru-RU") + " ₽",
+        balance: balanceValue + " ₽",
+        income: "+" + income.toLocaleString("ru-RU") + " ₽",
+        expense: "−" + expense.toLocaleString("ru-RU") + " ₽"
+    };
 
-    document.getElementById("financeExpense").textContent =
-        "−" + expense.toLocaleString("ru-RU") + " ₽";
-        document.getElementById("balance").textContent =
-            (income - expense).toLocaleString("ru-RU") + " ₽";
+    Object.entries(elements).forEach(([id, value]) => {
+        const element = document.getElementById(id);
 
-        document.getElementById("income").textContent =
-            "+" + income.toLocaleString("ru-RU") + " ₽";
-
-        document.getElementById("expense").textContent =
-             "−" + expense.toLocaleString("ru-RU") + " ₽";
-   
+        if (element) {
+            element.textContent = value;
+        }
+    });
 
     const list = document.getElementById("transactions");
+
+    if (!list) return;
+
     list.innerHTML = "";
 
     if (transactions.length === 0) {
@@ -142,6 +237,7 @@ function updateFinance() {
 
     transactions.slice().reverse().forEach((item) => {
         const row = document.createElement("div");
+
         row.style.display = "flex";
         row.style.justifyContent = "space-between";
         row.style.padding = "12px 0";
@@ -151,9 +247,10 @@ function updateFinance() {
         name.textContent = item.category;
 
         const amount = document.createElement("strong");
+
         amount.textContent =
             (item.type === "income" ? "+" : "−") +
-            item.amount.toLocaleString("ru-RU") + " ₽";
+            Number(item.amount).toLocaleString("ru-RU") + " ₽";
 
         amount.style.color =
             item.type === "income" ? "#a5c9ad" : "#d49b9b";
@@ -165,29 +262,60 @@ function updateFinance() {
 
 updateFinance();
 
-document.getElementById("saveTransaction").addEventListener("click", () => {
-    const amount = Number(transactionAmount.value);
-    const category = transactionCategory.value;
+if (saveTransaction) {
+    saveTransaction.addEventListener("click", () => {
+        const amount = Number(transactionAmount?.value);
+        const category = transactionCategory?.value;
 
-    if (!Number.isFinite(amount) || amount <= 0 || !category) {
-        alert("Укажи корректную сумму и категорию");
-        return;
-    }
+        if (
+            !Number.isFinite(amount) ||
+            amount <= 0 ||
+            !category ||
+            !transactionType
+        ) {
+            alert("Укажи корректную сумму и категорию");
+            return;
+        }
 
-    transactions.push({
-    type: transactionType,
-    amount: amount,
-    category: category
-});
+        transactions.push({
+            type: transactionType.value,
+            amount: amount,
+            category: category
+        });
 
-localStorage.setItem(
-    "controlTransactions",
-    JSON.stringify(transactions)
-);
+        localStorage.setItem(
+            "controlTransactions",
+            JSON.stringify(transactions)
+        );
 
-updateFinance();
+        updateFinance();
 
-    transactionAmount.value = "";
-    transactionCategory.value = "";
-    transactionModal.hidden = true;
+        if (transactionAmount) {
+            transactionAmount.value = "";
+        }
+
+        if (transactionCategory) {
+            transactionCategory.value = "";
+        }
+
+        if (transactionModal) {
+            transactionModal.hidden = true;
+        }
+    });
+}
+
+// ==============================
+// ЗАПУСК
+// ==============================
+
+console.log("CONTROL успешно загружен");
+
+authorize().then((success) => {
+    showAuthStatus(success);
+
+    console.log(
+        success
+            ? "CONTROL: авторизация успешна"
+            : "CONTROL: авторизация не пройдена"
+    );
 });
