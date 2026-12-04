@@ -931,3 +931,100 @@ button {
         padding: 10px;
     }
 }
+
+
+/* ==============================
+   ИСТОРИЯ ФИНАНСОВЫХ ОПЕРАЦИЙ
+============================== */
+
+.finance-operations-filters {
+    display: flex;
+    gap: 8px;
+    margin: 20px 0;
+    padding: 5px;
+    background: #17191e;
+    border: 1px solid #292c33;
+    border-radius: 14px;
+}
+
+.finance-operations-filters button {
+    flex: 1;
+    padding: 11px 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #858994;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.finance-operations-filters button.active {
+    background: #30343d;
+    color: #ffffff;
+}
+
+.operation-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 13px;
+    margin-bottom: 9px;
+    background: #191c22;
+    border: 1px solid #292c33;
+    border-radius: 13px;
+}
+
+.operation-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.operation-info strong {
+    color: #f0f0f2;
+    font-size: 14px;
+}
+
+.operation-info small {
+    color: #858994;
+    font-size: 11px;
+}
+
+.operation-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.operation-right strong {
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.operation-income {
+    color: #a5c9ad;
+}
+
+.operation-expense {
+    color: #d49b9b;
+}
+
+.operation-delete {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #383b43;
+    border-radius: 9px;
+    background: #22252c;
+    color: #a0a3ab;
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.operation-delete:active {
+    background: #3a2529;
+    color: #e49a9a;
+}
