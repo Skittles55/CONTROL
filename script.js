@@ -31,18 +31,34 @@ let accounts = loadStorage("controlAccounts", [
         name: "Наличные",
         account_type: "cash",
         currency: "RUB"
+    },
+    {
+        id: "bank-default",
+        name: "Банковский счёт",
+        account_type: "bank",
+        currency: "RUB"
     }
 ]);
 
-if (!accounts.length) {
-    accounts = [{
+if (!accounts.some(account => account.id === "cash-default")) {
+    accounts.push({
         id: "cash-default",
         name: "Наличные",
         account_type: "cash",
         currency: "RUB"
-    }];
-    saveStorage("controlAccounts", accounts);
+    });
 }
+
+if (!accounts.some(account => account.id === "bank-default")) {
+    accounts.push({
+        id: "bank-default",
+        name: "Банковский счёт",
+        account_type: "bank",
+        currency: "RUB"
+    });
+}
+
+saveStorage("controlAccounts", accounts);
 
 // ==============================
 // КАТЕГОРИИ
