@@ -102,6 +102,7 @@ const pageNames = {
     settings: "Настройки"
 };
 
+
 function openPage(page) {
     if (!pageNames[page]) return;
 
@@ -123,6 +124,10 @@ function openPage(page) {
 
     if (financePage) {
         financePage.hidden = page !== "finance";
+
+        if (page === "finance") {
+            showFinanceMenu();
+        }
     }
 
     if (page !== "finance") {
@@ -138,6 +143,59 @@ function openPage(page) {
 
     window.scrollTo(0, 0);
 }
+
+
+function showFinanceMenu() {
+    document.querySelector(".finance-navigation").hidden = false;
+    document.getElementById("financeOverview").hidden = true;
+    document.getElementById("financeCategories").hidden = true;
+    document.getElementById("financeOtherSection").hidden = true;
+
+    pageTitle.textContent = "Финансы";
+}
+
+function openFinanceSection(section) {
+    const navigation = document.querySelector(".finance-navigation");
+    const overview = document.getElementById("financeOverview");
+    const categories = document.getElementById("financeCategories");
+    const other = document.getElementById("financeOtherSection");
+
+    navigation.hidden = true;
+    overview.hidden = section !== "overview";
+    categories.hidden = section !== "categories";
+    other.hidden = section === "overview" || section === "categories";
+
+    if (section === "overview") {
+        pageTitle.textContent = "Финансы / Обзор";
+    } else if (section === "categories") {
+        pageTitle.textContent = "Финансы / Категории";
+    } else {
+        const names = {
+            operations: "Операции",
+            accounts: "Счета",
+            recurring: "Регулярные платежи",
+            analytics: "Аналитика"
+        };
+
+        document.getElementById("financeOtherTitle").textContent =
+            names[section] || "Раздел";
+
+        pageTitle.textContent = "Финансы / " + (names[section] || "Раздел");
+    }
+
+    window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".finance-nav-card").forEach(button => {
+    button.addEventListener("click", () => {
+        openFinanceSection(button.dataset.financePage);
+    });
+});
+
+document.getElementById("financeBack").addEventListener("click", showFinanceMenu);
+document.getElementById("financeOtherBack").addEventListener("click", showFinanceMenu);
+
+
 
 document.querySelectorAll(".module").forEach(module => {
     module.addEventListener("click", () => {
