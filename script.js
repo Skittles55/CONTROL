@@ -400,11 +400,12 @@ function openFinanceSection(section) {
         renderCategories();
     } else {
         const names = {
-            operations: "Операции",
-            accounts: "Счета",
-            recurring: "Регулярные платежи",
-            analytics: "Аналитика"
-        };
+    operations: "Операции",
+    accounts: "Счета",
+    bankcard: "Банковская карта",
+    recurring: "Регулярные платежи",
+    analytics: "Аналитика"
+};
 
         document.getElementById("financeOtherTitle").textContent =
             names[section] || "Раздел";
@@ -423,6 +424,7 @@ document.querySelectorAll(".finance-nav-card").forEach(button => {
 
 document.getElementById("financeBack")?.addEventListener("click", showFinanceMenu);
 document.getElementById("financeOtherBack")?.addEventListener("click", showFinanceMenu);
+document.getElementById("financeOverviewBack")?.addEventListener("click", showFinanceMenu);
 
 document.querySelectorAll(".module").forEach(module => {
     module.addEventListener("click", () => {
