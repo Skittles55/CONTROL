@@ -6,81 +6,323 @@ if (tg) {
     tg.expand();
 }
 
-const API_URL = "https://control-backend-1g03.onrender.com";
-
-let authToken = null;
-
 // ==============================
-// АВТОРИЗАЦИЯ
+// ЛОКАЛЬНЫЕ ДАННЫЕ
 // ==============================
 
-async function authorize() {
-    if (!tg?.initData) {
-        console.warn("CONTROL открыт вне Telegram");
-        return false;
+function loadStorage(key, fallback) {
+    try {
+        const data = JSON.parse(localStorage.getItem(key));
+        return data ?? fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function saveStorage(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+}
+
+let transactions = loadStorage("controlTransactions", []);
+
+let accounts = loadStorage("controlAccounts", [
+    {
+        id: "cash-default",
+        name: "Наличные",
+        account_type: "cash",
+        currency: "RUB"
+    }
+]);
+
+if (!accounts.length) {
+    accounts = [{
+        id: "cash-default",
+        name: "Наличные",
+        account_type: "cash",
+        currency: "RUB"
+    }];
+    saveStorage("controlAccounts", accounts);
+}
+
+// ==============================
+// КАТЕГОРИИ
+// ==============================
+
+const defaultCategories = [
+    { id: "i1", type: "income", name: "Зарплата", emoji: "💰", color: "#A5C9AD" },
+    { id: "i2", type: "income", name: "Подработка", emoji: "💼", color: "#8DB8D8" },
+    { id: "i3", type: "income", name: "Подарок", emoji: "🎁", color: "#B6A0D8" },
+
+    { id: "e1", type: "expense", name: "Продукты", emoji: "🍔", color: "#D8B879" },
+    { id: "e2", type: "expense", name: "Транспорт", emoji: "🚗", color: "#8DB8D8" },
+    { id: "e3", type: "expense", name: "Развлечения", emoji: "🎮", color: "#B6A0D8" },
+    { id: "e4", type: "expense", name: "Покупки", emoji: "🛍️", color: "#D49B9B" },
+    { id: "e5", type: "expense", name: "Другое", emoji: "📦", color: "#83C5BE" }
+];
+
+let categories = loadStorage("controlCategories", null);
+
+if (!Array.isArray(categories)) {
+    categories = defaultCategories;
+    saveStorage("controlCategories", categories);
+}
+
+let currentCategoryType = "income";
+let editingCategoryId = null;
+let selectedEmoji = "💰";
+let selectedColor = "#A5C9AD";
+
+const categoryList = document.getElementById("financeCategoryList");
+const categoryModal = document.getElementById("categoryModal");
+const categoryNameInput = document.getElementById("categoryName");
+const categoryModalTitle = document.getElementById("categoryModalTitle");
+
+// ==============================
+// ОТОБРАЖЕНИЕ КАТЕГОРИЙ
+// ==============================
+
+function renderCategories() {
+    if (!categoryList) return;
+
+    categoryList.innerHTML = "";
+
+    const filtered = categories.filter(
+        category => category.type === currentCategoryType
+    );
+
+    if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "category-empty";
+        empty.textContent = "Категорий пока нет";
+        categoryList.appendChild(empty);
+        return;
     }
 
-    try {
-        const response = await fetch(`${API_URL}/auth/telegram`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ init_data: tg.initData })
+    filtered.forEach(category => {
+        const row = document.createElement("div");
+        row.className = "category-row";
+
+        const icon = document.createElement("div");
+        icon.className = "category-row-icon";
+        icon.textContent = category.emoji;
+        icon.style.background = `${category.color}20`;
+        icon.style.color = category.color;
+
+        const name = document.createElement("strong");
+        name.className = "category-row-name";
+        name.textContent = category.name;
+
+        const actions = document.createElement("div");
+        actions.className = "category-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "✎";
+        editButton.dataset.action = "edit";
+        editButton.dataset.id = category.id;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "×";
+        deleteButton.dataset.action = "delete";
+        deleteButton.dataset.id = category.id;
+
+        actions.append(editButton, deleteButton);
+        row.append(icon, name, actions);
+        categoryList.appendChild(row);
+    });
+}
+
+// ==============================
+// ВКЛАДКИ КАТЕГОРИЙ
+// ==============================
+
+document.querySelectorAll(".category-tab").forEach(button => {
+    button.addEventListener("click", () => {
+        currentCategoryType = button.dataset.categoryType;
+
+        document.querySelectorAll(".category-tab").forEach(tab => {
+            tab.classList.toggle("active", tab === button);
         });
 
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
+        renderCategories();
+    });
+});
 
-        const data = await response.json();
+// ==============================
+// ОТКРЫТИЕ РЕДАКТОРА
+// ==============================
 
-        if (!data.access_token) {
-            throw new Error("Токен не получен");
-        }
+function openCategoryModal(category = null) {
+    if (!categoryModal) return;
 
-        authToken = data.access_token;
-        return true;
+    editingCategoryId = category?.id || null;
 
-    } catch (error) {
-        console.error("Ошибка авторизации:", error);
-        return false;
-    }
+    categoryModalTitle.textContent = category
+        ? "Редактировать категорию"
+        : "Новая категория";
+
+    categoryNameInput.value = category?.name || "";
+
+    selectedEmoji = category?.emoji || "💰";
+    selectedColor = category?.color || "#A5C9AD";
+
+    document.querySelectorAll(".emoji-option").forEach(button => {
+        button.classList.toggle(
+            "selected",
+            button.textContent.trim() === selectedEmoji
+        );
+    });
+
+    document.querySelectorAll(".category-color").forEach(button => {
+        button.classList.toggle(
+            "selected",
+            button.dataset.color === selectedColor
+        );
+    });
+
+    categoryModal.hidden = false;
+    categoryNameInput.focus();
 }
 
-function showAuthStatus(success) {
-    let status = document.getElementById("controlAuthStatus");
+document.getElementById("addCategory")?.addEventListener("click", () => {
+    openCategoryModal();
+});
 
-    if (!status) {
-        status = document.createElement("div");
-        status.id = "controlAuthStatus";
+document.getElementById("closeCategoryModal")?.addEventListener("click", () => {
+    categoryModal.hidden = true;
+});
 
-        status.style.cssText = `
-            position: fixed;
-            top: 10px;
-            left: 10px;
-            right: 10px;
-            z-index: 99999;
-            padding: 10px;
-            border-radius: 10px;
-            background: #25282e;
-            color: white;
-            text-align: center;
-            font-size: 13px;
-        `;
+// ==============================
+// ВЫБОР ЭМОДЗИ
+// ==============================
 
-        document.body.prepend(status);
+document.querySelectorAll(".emoji-option").forEach(button => {
+    button.addEventListener("click", () => {
+        selectedEmoji = button.textContent.trim();
+
+        document.querySelectorAll(".emoji-option").forEach(item => {
+            item.classList.toggle("selected", item === button);
+        });
+    });
+});
+
+// ==============================
+// ВЫБОР ЦВЕТА
+// ==============================
+
+document.querySelectorAll(".category-color").forEach(button => {
+    button.addEventListener("click", () => {
+        selectedColor = button.dataset.color;
+
+        document.querySelectorAll(".category-color").forEach(item => {
+            item.classList.toggle("selected", item === button);
+        });
+    });
+});
+
+// ==============================
+// СОХРАНЕНИЕ КАТЕГОРИИ
+// ==============================
+
+document.getElementById("saveCategory")?.addEventListener("click", () => {
+    const name = categoryNameInput.value.trim();
+
+    if (!name) {
+        alert("Введи название категории");
+        return;
     }
 
-    status.textContent = success
-        ? "CONTROL подключён к серверу"
-        : "Нет подключения к серверу";
+    const duplicate = categories.some(category =>
+        category.type === currentCategoryType &&
+        category.name.toLowerCase() === name.toLowerCase() &&
+        category.id !== editingCategoryId
+    );
 
-    status.style.border = success
-        ? "1px solid #6b9b78"
-        : "1px solid #b66b6b";
-            setTimeout(() => {
-        status.remove();
-    }, 5000);
-}
+    if (duplicate) {
+        alert("Такая категория уже существует");
+        return;
+    }
+
+    if (editingCategoryId) {
+        const category = categories.find(
+            item => item.id === editingCategoryId
+        );
+
+        if (category) {
+            const oldName = category.name;
+
+            category.name = name;
+            category.emoji = selectedEmoji;
+            category.color = selectedColor;
+
+            transactions.forEach(transaction => {
+                if (transaction.category_id === category.id) {
+                    transaction.category = name;
+                } else if (
+                    !transaction.category_id &&
+                    transaction.category === oldName
+                ) {
+                    transaction.category = name;
+                }
+            });
+
+            saveStorage("controlTransactions", transactions);
+        }
+    } else {
+        categories.push({
+            id: `category-${Date.now()}`,
+            type: currentCategoryType,
+            name,
+            emoji: selectedEmoji,
+            color: selectedColor
+        });
+    }
+
+    saveStorage("controlCategories", categories);
+
+    categoryModal.hidden = true;
+    renderCategories();
+    updateCategories();
+    updateFinance();
+});
+
+// ==============================
+// РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ
+// ==============================
+
+categoryList?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+
+    const category = categories.find(
+        item => item.id === button.dataset.id
+    );
+
+    if (!category) return;
+
+    if (button.dataset.action === "edit") {
+        openCategoryModal(category);
+    }
+
+    if (button.dataset.action === "delete") {
+        const confirmed = confirm(
+            `Удалить категорию «${category.name}»?`
+        );
+
+        if (!confirmed) return;
+
+        categories = categories.filter(
+            item => item.id !== category.id
+        );
+
+        saveStorage("controlCategories", categories);
+
+        renderCategories();
+        updateCategories();
+        updateFinance();
+    }
+});
 
 // ==============================
 // НАВИГАЦИЯ
@@ -102,14 +344,8 @@ const pageNames = {
     settings: "Настройки"
 };
 
-
 function openPage(page) {
     if (!pageNames[page]) return;
-
-    if (!homePage || !contentPage || !pageTitle || !pageContent) {
-        console.error("Не найдены основные элементы навигации");
-        return;
-    }
 
     homePage.hidden = true;
     contentPage.hidden = false;
@@ -118,21 +354,14 @@ function openPage(page) {
     const financePage = document.getElementById("financePage");
     const oldPlaceholder = document.getElementById("pagePlaceholder");
 
-    if (oldPlaceholder) {
-        oldPlaceholder.remove();
-    }
+    oldPlaceholder?.remove();
 
-    if (financePage) {
-        financePage.hidden = page !== "finance";
+    financePage.hidden = page !== "finance";
 
-        if (page === "finance") {
-            showFinanceMenu();
-        }
-    }
-
-    if (page !== "finance") {
+    if (page === "finance") {
+        showFinanceMenu();
+    } else {
         const placeholder = document.createElement("p");
-
         placeholder.id = "pagePlaceholder";
         placeholder.className = "placeholder";
         placeholder.textContent =
@@ -143,7 +372,6 @@ function openPage(page) {
 
     window.scrollTo(0, 0);
 }
-
 
 function showFinanceMenu() {
     document.querySelector(".finance-navigation").hidden = false;
@@ -157,18 +385,19 @@ function showFinanceMenu() {
 function openFinanceSection(section) {
     const navigation = document.querySelector(".finance-navigation");
     const overview = document.getElementById("financeOverview");
-    const categories = document.getElementById("financeCategories");
+    const categoryPage = document.getElementById("financeCategories");
     const other = document.getElementById("financeOtherSection");
 
     navigation.hidden = true;
     overview.hidden = section !== "overview";
-    categories.hidden = section !== "categories";
+    categoryPage.hidden = section !== "categories";
     other.hidden = section === "overview" || section === "categories";
 
     if (section === "overview") {
         pageTitle.textContent = "Финансы / Обзор";
     } else if (section === "categories") {
         pageTitle.textContent = "Финансы / Категории";
+        renderCategories();
     } else {
         const names = {
             operations: "Операции",
@@ -192,10 +421,8 @@ document.querySelectorAll(".finance-nav-card").forEach(button => {
     });
 });
 
-document.getElementById("financeBack").addEventListener("click", showFinanceMenu);
-document.getElementById("financeOtherBack").addEventListener("click", showFinanceMenu);
-
-
+document.getElementById("financeBack")?.addEventListener("click", showFinanceMenu);
+document.getElementById("financeOtherBack")?.addEventListener("click", showFinanceMenu);
 
 document.querySelectorAll(".module").forEach(module => {
     module.addEventListener("click", () => {
@@ -204,11 +431,9 @@ document.querySelectorAll(".module").forEach(module => {
 });
 
 document.getElementById("backButton")?.addEventListener("click", () => {
-    if (contentPage && homePage) {
-        contentPage.hidden = true;
-        homePage.hidden = false;
-        window.scrollTo(0, 0);
-    }
+    contentPage.hidden = true;
+    homePage.hidden = false;
+    window.scrollTo(0, 0);
 });
 
 document.getElementById("settingsButton")?.addEventListener("click", () => {
@@ -216,148 +441,52 @@ document.getElementById("settingsButton")?.addEventListener("click", () => {
 });
 
 // ==============================
-// ФИНАНСЫ
+// СЧЕТА — ЛОКАЛЬНЫЕ
 // ==============================
 
-let transactions = [];
-
-try {
-    const saved = JSON.parse(
-        localStorage.getItem("controlTransactions") || "[]"
-    );
-
-    transactions = Array.isArray(saved) ? saved : [];
-} catch (error) {
-    console.error("Ошибка загрузки операций:", error);
-}
-
-const transactionAmount = document.getElementById("transactionAmount");
-const transactionCategory = document.getElementById("transactionCategory");
-const transactionModal = document.getElementById("transactionModal");
-
 const transactionAccount = document.getElementById("transactionAccount");
+const accountOptions = document.getElementById("accountOptions");
 
-let accounts = [];
+let selectedAccountId = accounts[0]?.id || null;
 
+function renderAccounts() {
+    if (!accountOptions) return;
 
-async function loadAccounts() {
-    const accountOptions = document.getElementById("accountOptions");
+    accountOptions.innerHTML = "";
 
-    if (!authToken || !transactionAccount || !accountOptions) return;
+    accounts.forEach(account => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "account-option";
+        button.dataset.accountId = account.id;
 
-    try {
-        accountOptions.innerHTML = "<p>Загружаем счета...</p>";
+        button.innerHTML = `
+            <span class="account-icon">◈</span>
+            <span class="account-check"></span>
+            <strong></strong>
+            <small>Локальный счёт · ${account.currency || "RUB"}</small>
+        `;
 
-        const headers = {
-            "Authorization": `Bearer ${authToken}`,
-            "Content-Type": "application/json"
-        };
+        button.querySelector("strong").textContent = account.name;
 
-        // Загружаем существующие счета
-        let response = await fetch(`${API_URL}/finance/accounts`, {
-            headers
+        button.addEventListener("click", () => {
+            selectAccount(account.id);
         });
 
-        if (!response.ok) {
-            throw new Error(`Ошибка загрузки счетов: HTTP ${response.status}`);
-        }
+        accountOptions.appendChild(button);
+    });
 
-        const data = await response.json();
-        accounts = Array.isArray(data) ? data : data.accounts || [];
-
-        // Проверяем, существует ли наличный счёт
-        const cashExists = accounts.some(account =>
-            account.account_type === "cash" ||
-            account.name === "Наличные"
-        );
-
-        // Создаём наличные только один раз
-        if (!cashExists) {
-            const createResponse = await fetch(`${API_URL}/finance/accounts`, {
-                method: "POST",
-                headers,
-                body: JSON.stringify({
-                    name: "Наличные",
-                    account_type: "cash",
-                    initial_balance: 0,
-                    currency: "RUB"
-                })
-            });
-
-            if (!createResponse.ok) {
-                throw new Error(
-                    `Не удалось создать наличный счёт: HTTP ${createResponse.status}`
-                );
-            }
-
-            // Обновляем список счетов
-            response = await fetch(`${API_URL}/finance/accounts`, {
-                headers
-            });
-
-            if (!response.ok) {
-                throw new Error(`Ошибка повторной загрузки: HTTP ${response.status}`);
-            }
-
-            const updatedData = await response.json();
-            accounts = Array.isArray(updatedData)
-                ? updatedData
-                : updatedData.accounts || [];
-        }
-
-        // Рисуем карточки счетов
-        accountOptions.innerHTML = "";
-
-        accounts.forEach(account => {
-            const isCash =
-                account.account_type === "cash" ||
-                account.name === "Наличные";
-
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "account-option";
-            button.dataset.accountId = account.id;
-
-            button.innerHTML = `
-                <span class="account-icon">
-                    ${isCash ? "◈" : "▣"}
-                </span>
-                <span class="account-check"></span>
-                <strong>${isCash ? "Наличные" : account.name}</strong>
-                <small>${isCash ? "Наличный счёт" : "Банковский счёт"} · ${account.currency || "RUB"}</small>
-            `;
-
-            button.addEventListener("click", () => {
-                selectAccount(account.id);
-            });
-
-            accountOptions.appendChild(button);
-        });
-
-        // По умолчанию выбираем основную карту
-        const defaultAccount =
-            accounts.find(account => account.account_type === "card") ||
-            accounts.find(account => account.name === "Основной счёт") ||
-            accounts[0];
-
-        if (defaultAccount) {
-            selectAccount(defaultAccount.id);
-        }
-
-        console.log("Счета загружены:", accounts);
-
-    } catch (error) {
-        console.error("Ошибка загрузки счетов:", error);
-        accountOptions.textContent = "Не удалось загрузить счета";
+    if (selectedAccountId) {
+        selectAccount(selectedAccountId);
     }
 }
 
-
-let selectedAccountId = null;
-
 function selectAccount(accountId) {
     selectedAccountId = accountId;
-    transactionAccount.value = String(accountId);
+
+    if (transactionAccount) {
+        transactionAccount.value = String(accountId);
+    }
 
     document.querySelectorAll(".account-option").forEach(button => {
         const selected = button.dataset.accountId === String(accountId);
@@ -365,45 +494,36 @@ function selectAccount(accountId) {
         button.classList.toggle("selected", selected);
 
         const check = button.querySelector(".account-check");
-
-        if (check) {
-            check.textContent = selected ? "✓" : "";
-        }
+        if (check) check.textContent = selected ? "✓" : "";
     });
 }
 
+renderAccounts();
 
+// ==============================
+// ОПЕРАЦИИ
+// ==============================
+
+const transactionAmount = document.getElementById("transactionAmount");
+const transactionCategory = document.getElementById("transactionCategory");
+const transactionModal = document.getElementById("transactionModal");
 
 let currentTransactionType = "income";
-
-const incomeCategories = [
-    "Зарплата",
-    "Подработка",
-    "Подарок"
-];
-
-const expenseCategories = [
-    "Продукты",
-    "Транспорт",
-    "Развлечения",
-    "Покупки",
-    "Другое"
-];
 
 function updateCategories() {
     if (!transactionCategory) return;
 
-    const categories = currentTransactionType === "income"
-        ? incomeCategories
-        : expenseCategories;
+    const filtered = categories.filter(
+        category => category.type === currentTransactionType
+    );
 
     transactionCategory.innerHTML =
         '<option value="">Выбери категорию</option>';
 
-    categories.forEach(category => {
+    filtered.forEach(category => {
         const option = document.createElement("option");
-        option.value = category;
-        option.textContent = category;
+        option.value = category.id;
+        option.textContent = `${category.emoji} ${category.name}`;
         transactionCategory.appendChild(option);
     });
 }
@@ -442,40 +562,33 @@ function getTransactionsByPeriod() {
 }
 
 function updateFinance() {
+    const filtered = getTransactionsByPeriod();
+
     let income = 0;
     let expense = 0;
+    let totalIncome = 0;
+    let totalExpense = 0;
 
-    const filteredTransactions = getTransactionsByPeriod();
-
-    filteredTransactions.forEach(item => {
+    filtered.forEach(item => {
         const amount = Number(item.amount) || 0;
 
-        if (item.type === "income") {
-            income += amount;
-        } else if (item.type === "expense") {
-            expense += amount;
-        }
+        if (item.type === "income") income += amount;
+        if (item.type === "expense") expense += amount;
     });
 
-    let totalIncome = 0;
-let totalExpense = 0;
+    transactions.forEach(item => {
+        const amount = Number(item.amount) || 0;
 
-transactions.forEach(item => {
-    const amount = Number(item.amount) || 0;
+        if (item.type === "income") totalIncome += amount;
+        if (item.type === "expense") totalExpense += amount;
+    });
 
-    if (item.type === "income") {
-        totalIncome += amount;
-    } else if (item.type === "expense") {
-        totalExpense += amount;
-    }
-});
-
-const balance = totalIncome - totalExpense;
+    const balance = totalIncome - totalExpense;
 
     const values = {
-        balance: balance,
-        income: income,
-        expense: expense,
+        balance,
+        income,
+        expense,
         financeBalance: balance,
         financeIncome: income,
         financeExpense: expense
@@ -483,7 +596,6 @@ const balance = totalIncome - totalExpense;
 
     Object.entries(values).forEach(([id, value]) => {
         const element = document.getElementById(id);
-
         if (!element) return;
 
         const formatted = Math.abs(value).toLocaleString("ru-RU");
@@ -499,26 +611,31 @@ const balance = totalIncome - totalExpense;
     });
 
     const list = document.getElementById("transactions");
-
     if (!list) return;
 
     list.innerHTML = "";
 
-    if (filteredTransactions.length === 0) {
-    list.textContent = "За выбранный период операций нет";
-    return;
-}
+    if (!filtered.length) {
+        list.textContent = "За выбранный период операций нет";
+        return;
+    }
 
-filteredTransactions.slice().reverse().forEach(item => {
+    filtered.slice().reverse().forEach(item => {
         const row = document.createElement("div");
-
         row.style.display = "flex";
         row.style.justifyContent = "space-between";
+        row.style.alignItems = "center";
         row.style.padding = "12px 0";
         row.style.borderBottom = "1px solid #303238";
 
+        const category = categories.find(
+            cat => cat.id === item.category_id
+        );
+
         const name = document.createElement("span");
-        name.textContent = item.category;
+        name.textContent = category
+            ? `${category.emoji} ${category.name}`
+            : item.category || "Операция";
 
         const amount = document.createElement("strong");
         const number = Number(item.amount) || 0;
@@ -548,9 +665,7 @@ function openTransaction(type) {
             : "Новый расход";
     }
 
-    if (transactionAmount) {
-        transactionAmount.value = "";
-    }
+    if (transactionAmount) transactionAmount.value = "";
 
     transactionModal.hidden = false;
 }
@@ -564,56 +679,50 @@ document.getElementById("addExpense")?.addEventListener("click", () => {
 });
 
 document.getElementById("closeModal")?.addEventListener("click", () => {
-    if (transactionModal) {
-        transactionModal.hidden = true;
-    }
+    transactionModal.hidden = true;
 });
-
 
 document.getElementById("saveTransaction")?.addEventListener("click", () => {
     const amount = Number(transactionAmount?.value);
-    const category = transactionCategory?.value;
-    const accountId = selectedAccountId;
+    const categoryId = transactionCategory?.value;
+    const category = categories.find(item => item.id === categoryId);
 
     if (!Number.isFinite(amount) || amount <= 0 || !category) {
         alert("Укажи корректную сумму и категорию");
         return;
     }
 
-    if (!accountId) {
+    if (!selectedAccountId) {
         alert("Выбери счёт для операции");
         return;
     }
 
     transactions.push({
+        id: `transaction-${Date.now()}`,
         type: currentTransactionType,
-        amount: amount,
-        category: category,
-        account_id: accountId,
+        amount,
+        category_id: category.id,
+        category: category.name,
+        account_id: selectedAccountId,
         date: new Date().toISOString()
     });
 
-    localStorage.setItem(
-        "controlTransactions",
-        JSON.stringify(transactions)
-    );
+    saveStorage("controlTransactions", transactions);
 
     updateFinance();
-
-    if (transactionModal) {
-        transactionModal.hidden = true;
-    }
+    transactionModal.hidden = true;
 });
 
+// ==============================
+// ПЕРИОДЫ
+// ==============================
 
 const financePeriod = document.getElementById("financePeriod");
 const periodButtons = document.querySelectorAll(".period-option");
 
 periodButtons.forEach(button => {
     button.addEventListener("click", () => {
-        const period = button.dataset.period;
-
-        financePeriod.value = period;
+        financePeriod.value = button.dataset.period;
 
         periodButtons.forEach(item => {
             item.classList.toggle("active", item === button);
@@ -634,29 +743,12 @@ financePeriod?.addEventListener("change", () => {
     updateFinance();
 });
 
-updateFinance();
-
 // ==============================
 // ЗАПУСК
 // ==============================
 
+renderCategories();
+updateCategories();
+updateFinance();
+
 console.log("CONTROL успешно загружен");
-
-
-authorize().then(async success => {
-    showAuthStatus(success);
-
-    const accountOptions = document.getElementById("accountOptions");
-
-    if (!success) {
-        if (accountOptions) {
-            accountOptions.textContent =
-                "Открой CONTROL через Telegram для загрузки счетов";
-        }
-        return;
-    }
-
-    await loadAccounts();
-
-    console.log("CONTROL: авторизация успешна");
-});

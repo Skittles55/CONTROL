@@ -192,29 +192,83 @@
 
                 </div>
 
-                <div id="financeCategories" hidden>
-                    <button type="button" class="finance-back" id="financeBack">
-                        ← Назад к финансам
-                    </button>
+                
+<div id="financeCategories" hidden>
+    <button type="button" class="finance-back" id="financeBack">
+        ← Назад к финансам
+    </button>
 
-                    <h2>Категории</h2>
-                    <p>Управление категориями доходов и расходов</p>
+    <h2>Категории</h2>
+    <p>Управление категориями доходов и расходов</p>
 
-                    <div class="category-tabs">
-                        <button type="button" class="category-tab active" data-category-type="income">
-                            Доходы
-                        </button>
-                        <button type="button" class="category-tab" data-category-type="expense">
-                            Расходы
-                        </button>
-                    </div>
+    <div class="category-tabs">
+        <button type="button" class="category-tab active" data-category-type="income">
+            Доходы
+        </button>
+        <button type="button" class="category-tab" data-category-type="expense">
+            Расходы
+        </button>
+    </div>
 
-                    <div id="financeCategoryList"></div>
+    <div id="financeCategoryList"></div>
 
-                    <button type="button" id="addCategory">
-                        + Добавить категорию
-                    </button>
+    <button type="button" id="addCategory">
+        + Добавить категорию
+    </button>
+
+    <!-- РЕДАКТОР КАТЕГОРИИ -->
+    <div class="modal" id="categoryModal" hidden>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">CONTROL · CATEGORIES</span>
+                    <h3 id="categoryModalTitle">Новая категория</h3>
                 </div>
+
+                <button type="button" id="closeCategoryModal">✕</button>
+            </div>
+
+            <label for="categoryName">НАЗВАНИЕ</label>
+            <input
+                type="text"
+                id="categoryName"
+                maxlength="30"
+                placeholder="Например, Продукты"
+            >
+
+            <label>ЭМОДЗИ</label>
+            <div class="emoji-options" id="emojiOptions">
+                <button type="button" class="emoji-option selected">💰</button>
+                <button type="button" class="emoji-option">🍔</button>
+                <button type="button" class="emoji-option">🚗</button>
+                <button type="button" class="emoji-option">🏠</button>
+                <button type="button" class="emoji-option">🎮</button>
+                <button type="button" class="emoji-option">🛍️</button>
+                <button type="button" class="emoji-option">🎁</button>
+                <button type="button" class="emoji-option">✈️</button>
+                <button type="button" class="emoji-option">📱</button>
+                <button type="button" class="emoji-option">💊</button>
+                <button type="button" class="emoji-option">📈</button>
+                <button type="button" class="emoji-option">☕</button>
+            </div>
+
+            <label>ЦВЕТ</label>
+            <div class="category-colors" id="categoryColors">
+                <button type="button" class="category-color selected" data-color="#A5C9AD" style="--category-color:#A5C9AD"></button>
+                <button type="button" class="category-color" data-color="#8DB8D8" style="--category-color:#8DB8D8"></button>
+                <button type="button" class="category-color" data-color="#B6A0D8" style="--category-color:#B6A0D8"></button>
+                <button type="button" class="category-color" data-color="#D49B9B" style="--category-color:#D49B9B"></button>
+                <button type="button" class="category-color" data-color="#D8B879" style="--category-color:#D8B879"></button>
+                <button type="button" class="category-color" data-color="#83C5BE" style="--category-color:#83C5BE"></button>
+            </div>
+
+            <button type="button" id="saveCategory">
+                Сохранить категорию
+            </button>
+        </div>
+    </div>
+</div>
+
 
                 <div id="financeOtherSection" hidden>
                     <button type="button" class="finance-back" id="financeOtherBack">
