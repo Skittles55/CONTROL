@@ -398,39 +398,63 @@ function showFinanceMenu() {
     pageTitle.textContent = "Финансы";
 }
 
+
+
 function openFinanceSection(section) {
     const navigation = document.querySelector(".finance-navigation");
     const overview = document.getElementById("financeOverview");
     const categoryPage = document.getElementById("financeCategories");
     const other = document.getElementById("financeOtherSection");
 
+    const sections = {
+        operations: "financeOperationsContent",
+        accounts: "financeAccountsContent",
+        recurring: "financeRecurringContent",
+        analytics: "financeAnalyticsContent"
+    };
+
     navigation.hidden = true;
-    overview.hidden = section !== "overview";
-    categoryPage.hidden = section !== "categories";
-    other.hidden = section === "overview" || section === "categories";
+    overview.hidden = true;
+    categoryPage.hidden = true;
+    other.hidden = true;
+
+    Object.values(sections).forEach(id => {
+        document.getElementById(id).hidden = true;
+    });
 
     if (section === "overview") {
+        overview.hidden = false;
         pageTitle.textContent = "Финансы / Обзор";
+        updateFinance();
+
     } else if (section === "categories") {
+        categoryPage.hidden = false;
         pageTitle.textContent = "Финансы / Категории";
         renderCategories();
-    } else {
+
+    } else if (sections[section]) {
+        other.hidden = false;
+        document.getElementById(sections[section]).hidden = false;
+
         const names = {
-    operations: "Операции",
-    accounts: "Счета",
-    bankcard: "Банковская карта",
-    recurring: "Регулярные платежи",
-    analytics: "Аналитика"
-};
+            operations: "Операции",
+            accounts: "Счета",
+            recurring: "Регулярные платежи",
+            analytics: "Аналитика"
+        };
 
-        document.getElementById("financeOtherTitle").textContent =
-            names[section] || "Раздел";
+        document.getElementById("financeOtherTitle").textContent = names[section];
+        pageTitle.textContent = "Финансы / " + names[section];
 
-        pageTitle.textContent = "Финансы / " + (names[section] || "Раздел");
+        if (section === "operations") {
+            renderOperations();
+        }
     }
 
     window.scrollTo(0, 0);
 }
+
+
 
 document.querySelectorAll(".finance-nav-card").forEach(button => {
     button.addEventListener("click", () => {
@@ -528,6 +552,131 @@ const transactionModal = document.getElementById("transactionModal");
 
 let currentTransactionType = "income";
 
+
+// ==============================
+// ПОЛНАЯ ИСТОРИЯ ОПЕРАЦИЙ
+// ==============================
+
+let currentOperationFilter = "all";
+
+function renderOperations() {
+    const list = document.getElementById("financeOperationsList");
+    if (!list) return;
+
+    list.innerHTML = "";
+
+    const filtered = transactions
+        .filter(item => {
+            return currentOperationFilter === "all" ||
+                item.type === currentOperationFilter;
+        })
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "category-empty";
+        empty.textContent = "Операций пока нет";
+        list.appendChild(empty);
+        return;
+    }
+
+    filtered.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "operation-row";
+
+        const info = document.createElement("div");
+        info.className = "operation-info";
+
+        const category = categories.find(
+            cat => cat.id === item.category_id
+        );
+
+        const name = document.createElement("strong");
+        name.textContent = category
+            ? `${category.emoji} ${category.name}`
+            : item.category || "Операция";
+
+        const account = accounts.find(
+            acc => String(acc.id) === String(item.account_id)
+        );
+
+        const details = document.createElement("small");
+        const date = item.date ? new Date(item.date) : null;
+
+        const dateText = date && !Number.isNaN(date.getTime())
+            ? date.toLocaleString("ru-RU", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+            })
+            : "Дата неизвестна";
+
+        details.textContent =
+            `${dateText} · ${account?.name || "Счёт не указан"}`;
+
+        info.append(name, details);
+
+        const right = document.createElement("div");
+        right.className = "operation-right";
+
+        const amount = document.createElement("strong");
+        const number = Number(item.amount) || 0;
+
+        amount.textContent =
+            `${item.type === "income" ? "+" : "−"}${number.toLocaleString("ru-RU")} ₽`;
+
+        amount.className = item.type === "income"
+            ? "operation-income"
+            : "operation-expense";
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "×";
+        deleteButton.className = "operation-delete";
+        deleteButton.dataset.operationId = item.id;
+        deleteButton.title = "Удалить операцию";
+
+        right.append(amount, deleteButton);
+        row.append(info, right);
+        list.appendChild(row);
+    });
+}
+
+// Фильтры операций
+document.querySelectorAll("[data-operation-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+        currentOperationFilter = button.dataset.operationFilter;
+
+        document.querySelectorAll("[data-operation-filter]").forEach(item => {
+            item.classList.toggle("active", item === button);
+        });
+
+        renderOperations();
+    });
+});
+
+// Удаление операции
+document.getElementById("financeOperationsList")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-operation-id]");
+    if (!button) return;
+
+    const confirmed = confirm("Удалить эту операцию?");
+    if (!confirmed) return;
+
+    transactions = transactions.filter(
+        item => String(item.id) !== button.dataset.operationId
+    );
+
+    saveStorage("controlTransactions", transactions);
+
+    renderOperations();
+    updateFinance();
+});
+
+
 function updateCategories() {
     if (!transactionCategory) return;
 
@@ -580,6 +729,7 @@ function getTransactionsByPeriod() {
 }
 
 function updateFinance() {
+        renderOperations();
     const filtered = getTransactionsByPeriod();
 
     let income = 0;
