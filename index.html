@@ -274,15 +274,45 @@
 </div>
 
 
-                <div id="financeOtherSection" hidden>
-                    <button type="button" class="finance-back" id="financeOtherBack">
-                        ← Назад к финансам
-                    </button>
-                    <h2 id="financeOtherTitle"></h2>
-                    <p>Этот раздел будет реализован следующим этапом.</p>
-                </div>
+               
+<div id="financeOtherSection" hidden>
+    <button type="button" class="finance-back" id="financeOtherBack">
+        ← Назад к финансам
+    </button>
 
-            </div>
+    <h2 id="financeOtherTitle"></h2>
+
+    <!-- ОПЕРАЦИИ -->
+    <div id="financeOperationsContent" hidden>
+        <div class="finance-operations-filters">
+            <button type="button" class="active" data-operation-filter="all">Все</button>
+            <button type="button" data-operation-filter="income">Доходы</button>
+            <button type="button" data-operation-filter="expense">Расходы</button>
+        </div>
+
+        <div id="financeOperationsList"></div>
+    </div>
+
+    <!-- СЧЕТА -->
+    <div id="financeAccountsContent" hidden>
+        <div id="financeAccountsList"></div>
+        <button type="button" id="addFinanceAccount">+ Добавить счёт</button>
+    </div>
+
+    <!-- РЕГУЛЯРНЫЕ ПЛАТЕЖИ -->
+    <div id="financeRecurringContent" hidden>
+        <div id="financeRecurringList"></div>
+        <button type="button" id="addRecurring">+ Добавить регулярный платёж</button>
+    </div>
+
+    <!-- АНАЛИТИКА -->
+    <div id="financeAnalyticsContent" hidden>
+        <div id="financeAnalyticsSummary"></div>
+        <div id="financeAnalyticsChart"></div>
+        <div id="financeAnalyticsCategories"></div>
+    </div>
+</div>
+
 
             <div id="transactionModal" class="modal" hidden>
                 <div class="modal-content">
