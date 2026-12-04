@@ -22,20 +22,20 @@
 
     <main id="homePage">
         <section class="balance-card">
-            <span class="card-label">ОБЩИЙ БАЛАНС</span>
-            <h2 id="balance">0 ₽</h2>
+    <span class="card-label">ОБЩИЙ БАЛАНС</span>
+    <h2 id="balance">0 ₽</h2>
 
-            <div class="balance-details">
-                <div>
-                    <span>Доходы</span>
-                    <strong id="income">+0 ₽</strong>
-                </div>
-                <div>
-                    <span>Расходы</span>
-                    <strong id="expense">−0 ₽</strong>
-                </div>
-            </div>
-        </section>
+    <div class="balance-details">
+        <div>
+            <span>Наличные</span>
+            <strong id="cashBalance">0 ₽</strong>
+        </div>
+        <div>
+            <span>Банки</span>
+            <strong id="bankBalance">0 ₽</strong>
+        </div>
+    </div>
+</section>
 
         <section class="section">
             <div class="section-heading">
@@ -295,9 +295,70 @@
 
     <!-- СЧЕТА -->
     <div id="financeAccountsContent" hidden>
-        <div id="financeAccountsList"></div>
-        <button type="button" id="addFinanceAccount">+ Добавить счёт</button>
+
+    <div class="accounts-total-card">
+        <span>ОБЩИЙ БАЛАНС ВСЕХ СЧЕТОВ</span>
+        <h2 id="accountsTotalBalance">0 ₽</h2>
     </div>
+
+    <div id="financeAccountsList"></div>
+
+    <button type="button" id="addFinanceAccount">
+        + Добавить счёт
+    </button>
+
+    <!-- ОКНО СОЗДАНИЯ И РЕДАКТИРОВАНИЯ СЧЁТА -->
+<div class="modal" id="accountModal" hidden>
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <h2 id="accountModalTitle">Новый счёт</h2>
+            <button type="button" id="closeAccountModal">×</button>
+        </div>
+
+        <label for="accountBank">БАНК</label>
+        <select id="accountBank">
+            <option value="Сбербанк">Сбербанк</option>
+            <option value="Т-Банк">Т-Банк</option>
+            <option value="Альфа-Банк">Альфа-Банк</option>
+            <option value="ВТБ">ВТБ</option>
+            <option value="Газпромбанк">Газпромбанк</option>
+            <option value="Совкомбанк">Совкомбанк</option>
+            <option value="Райффайзенбанк">Райффайзенбанк</option>
+            <option value="Россельхозбанк">Россельхозбанк</option>
+            <option value="МТС Банк">МТС Банк</option>
+            <option value="ОЗОН Банк">ОЗОН Банк</option>
+            <option value="Яндекс Банк">Яндекс Банк</option>
+            <option value="Почта Банк">Почта Банк</option>
+            <option value="ПСБ">ПСБ</option>
+            <option value="Банк Санкт-Петербург">Банк Санкт-Петербург</option>
+            <option value="Точка">Точка</option>
+            <option value="Другой банк">Другой банк</option>
+        </select>
+
+        <label for="accountName">НАЗВАНИЕ СЧЁТА</label>
+        <input
+            type="text"
+            id="accountName"
+            placeholder="Например, Основная карта"
+        >
+
+        <label for="accountOpeningBalance">НАЧАЛЬНЫЙ БАЛАНС</label>
+        <input
+            type="number"
+            id="accountOpeningBalance"
+            placeholder="0"
+            min="0"
+        >
+
+        <button type="button" id="saveFinanceAccount">
+            Сохранить счёт
+        </button>
+
+    </div>
+</div>
+
+</div>
 
     <!-- РЕГУЛЯРНЫЕ ПЛАТЕЖИ -->
     <div id="financeRecurringContent" hidden>

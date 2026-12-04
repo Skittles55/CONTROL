@@ -49,7 +49,10 @@ if (!accounts.some(account => account.id === "cash-default")) {
     });
 }
 
-if (!accounts.some(account => account.id === "bank-default")) {
+if (
+    !accounts.some(account => account.id === "bank-default") &&
+    transactions.some(transaction => transaction.account_id === "bank-default")
+) {
     accounts.push({
         id: "bank-default",
         name: "Банковский счёт",
@@ -446,9 +449,13 @@ function openFinanceSection(section) {
         document.getElementById("financeOtherTitle").textContent = names[section];
         pageTitle.textContent = "Финансы / " + names[section];
 
-        if (section === "operations") {
-            renderOperations();
-        }
+       if (section === "operations") {
+    renderOperations();
+}
+
+if (section === "accounts") {
+    renderFinanceAccounts();
+}
     }
 
     window.scrollTo(0, 0);
@@ -485,12 +492,67 @@ document.getElementById("settingsButton")?.addEventListener("click", () => {
 // ==============================
 // СЧЕТА — ЛОКАЛЬНЫЕ
 // ==============================
+// ==============================
+// СЧЕТА — БАЛАНСЫ И ВЫБОР
+// ==============================
 
 const transactionAccount = document.getElementById("transactionAccount");
 const accountOptions = document.getElementById("accountOptions");
 
 let selectedAccountId = accounts[0]?.id || null;
 
+// Баланс отдельного счёта
+function getAccountBalance(accountId) {
+    const account = accounts.find(
+        item => String(item.id) === String(accountId)
+    );
+
+    if (!account) return 0;
+
+    let balance = Number(account.opening_balance) || 0;
+
+    transactions.forEach(transaction => {
+        // Старые операции без счёта учитываем в наличных
+        const transactionAccountId = transaction.account_id;
+
+        const belongsToAccount =
+            String(transactionAccountId) === String(accountId) ||
+            (!transactionAccountId && account.id === "cash-default");
+
+        if (!belongsToAccount) return;
+
+        const amount = Number(transaction.amount) || 0;
+
+        if (transaction.type === "income") balance += amount;
+        if (transaction.type === "expense") balance -= amount;
+    });
+
+    return balance;
+}
+
+// Общий баланс всех счетов
+function getTotalAccountsBalance() {
+    return accounts.reduce(
+        (total, account) => total + getAccountBalance(account.id),
+        0
+    );
+}
+
+// Баланс наличных
+function getCashBalance() {
+    return accounts
+        .filter(account => account.account_type === "cash")
+        .reduce((total, account) => total + getAccountBalance(account.id), 0);
+}
+
+// Баланс всех банков
+function getBankBalance() {
+    return accounts
+        .filter(account => account.account_type === "bank")
+        .reduce((total, account) => total + getAccountBalance(account.id), 0);
+}
+
+// Отображение счетов при добавлении операции
 function renderAccounts() {
     if (!accountOptions) return;
 
@@ -506,10 +568,13 @@ function renderAccounts() {
             <span class="account-icon">◈</span>
             <span class="account-check"></span>
             <strong></strong>
-            <small>Локальный счёт · ${account.currency || "RUB"}</small>
+            <small></small>
         `;
 
         button.querySelector("strong").textContent = account.name;
+
+        button.querySelector("small").textContent =
+            `${getAccountBalance(account.id).toLocaleString("ru-RU")} ₽`;
 
         button.addEventListener("click", () => {
             selectAccount(account.id);
@@ -518,11 +583,20 @@ function renderAccounts() {
         accountOptions.appendChild(button);
     });
 
-    if (selectedAccountId) {
+    if (selectedAccountId && accounts.some(
+        account => String(account.id) === String(selectedAccountId)
+    )) {
         selectAccount(selectedAccountId);
+    } else {
+        selectedAccountId = accounts[0]?.id || null;
+
+        if (selectedAccountId) {
+            selectAccount(selectedAccountId);
+        }
     }
 }
 
+// Выбор счёта
 function selectAccount(accountId) {
     selectedAccountId = accountId;
 
@@ -541,6 +615,304 @@ function selectAccount(accountId) {
 }
 
 renderAccounts();
+
+
+// ==============================
+// ОТОБРАЖЕНИЕ ЭКРАНА СЧЕТОВ
+// ==============================
+
+function renderFinanceAccounts() {
+    const list = document.getElementById("financeAccountsList");
+    const totalElement = document.getElementById("accountsTotalBalance");
+
+    if (!list || !totalElement) return;
+
+    list.innerHTML = "";
+
+    totalElement.textContent =
+        `${getTotalAccountsBalance().toLocaleString("ru-RU")} ₽`;
+
+    // ЛОГОТИПЫ БАНКОВ
+    const bankLogos = {
+        "Сбербанк": "https://www.sberbank.ru/favicon.ico",
+        "Т-Банк": "https://www.tbank.ru/favicon.ico",
+        "Альфа-Банк": "https://alfabank.ru/favicon.ico",
+        "ВТБ": "https://www.vtb.ru/favicon.ico",
+        "Газпромбанк": "https://www.gazprombank.ru/favicon.ico",
+        "Совкомбанк": "https://sovcombank.ru/favicon.ico",
+        "Райффайзенбанк": "https://www.raiffeisen.ru/favicon.ico",
+        "Россельхозбанк": "https://www.rshb.ru/favicon.ico",
+        "МТС Банк": "https://www.mtsbank.ru/favicon.ico",
+        "ОЗОН Банк": "https://finance.ozon.ru/favicon.ico",
+        "Яндекс Банк": "https://bank.yandex.ru/favicon.ico",
+        "Почта Банк": "https://www.pochtabank.ru/favicon.ico",
+        "ПСБ": "https://www.psbank.ru/favicon.ico",
+        "Банк Санкт-Петербург": "https://www.bspb.ru/favicon.ico",
+        "Точка": "https://tochka.com/favicon.ico"
+    };
+
+    // НАЛИЧНЫЕ
+    const cashSection = document.createElement("div");
+    cashSection.className = "finance-account-section";
+
+    cashSection.innerHTML = `
+        <h3>Наличные</h3>
+        <div class="finance-account-card">
+            <span class="finance-account-icon">💵</span>
+            <div class="finance-account-info">
+                <strong>Наличные</strong>
+                <small>Наличные деньги</small>
+            </div>
+            <strong class="finance-account-balance">
+                ${getCashBalance().toLocaleString("ru-RU")} ₽
+            </strong>
+        </div>
+    `;
+
+    list.appendChild(cashSection);
+
+    // БАНКОВСКИЕ СЧЕТА
+    const bankSection = document.createElement("div");
+    bankSection.className = "finance-account-section";
+
+    const bankTitle = document.createElement("h3");
+    bankTitle.textContent = "Банковские счета";
+
+    bankSection.appendChild(bankTitle);
+
+    const bankAccounts = accounts.filter(
+        account => account.account_type === "bank"
+    );
+
+    if (!bankAccounts.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "Банковских счетов пока нет";
+        bankSection.appendChild(empty);
+    }
+
+    bankAccounts.forEach(account => {
+        const card = document.createElement("div");
+        card.className = "finance-account-card";
+
+        const icon = document.createElement("img");
+        icon.className = "finance-account-icon";
+        icon.alt = account.name;
+
+        const logoUrl = bankLogos[account.bank || account.name];
+
+        if (logoUrl) {
+            icon.src = logoUrl;
+        } else {
+            icon.hidden = true;
+        }
+
+        icon.onerror = () => {
+            icon.hidden = true;
+        };
+
+        const info = document.createElement("div");
+        info.className = "finance-account-info";
+
+        const name = document.createElement("strong");
+        name.textContent = account.name;
+
+        const subtitle = document.createElement("small");
+        subtitle.textContent = "Банковский счёт";
+
+        info.append(name, subtitle);
+
+        const balance = document.createElement("strong");
+        balance.className = "finance-account-balance";
+        balance.textContent =
+            `${getAccountBalance(account.id).toLocaleString("ru-RU")} ₽`;
+
+        
+const actions = document.createElement("div");
+actions.className = "finance-account-actions";
+
+const editButton = document.createElement("button");
+editButton.type = "button";
+editButton.textContent = "✎";
+editButton.title = "Редактировать";
+editButton.dataset.editAccount = account.id;
+
+const deleteButton = document.createElement("button");
+deleteButton.type = "button";
+deleteButton.textContent = "×";
+deleteButton.title = "Удалить";
+deleteButton.dataset.deleteAccount = account.id;
+
+actions.append(editButton, deleteButton);
+
+card.append(icon, info, balance, actions);
+bankSection.appendChild(card);
+
+    });
+
+    list.appendChild(bankSection);
+}
+
+
+ // ==============================
+// СОЗДАНИЕ И РЕДАКТИРОВАНИЕ СЧЕТОВ
+// ==============================
+
+const accountModal = document.getElementById("accountModal");
+const accountBank = document.getElementById("accountBank");
+const accountName = document.getElementById("accountName");
+const accountOpeningBalance = document.getElementById("accountOpeningBalance");
+const accountModalTitle = document.getElementById("accountModalTitle");
+
+let editingAccountId = null;
+
+document.getElementById("addFinanceAccount")?.addEventListener("click", () => {
+    editingAccountId = null;
+
+    accountModalTitle.textContent = "Новый счёт";
+    accountBank.value = "Сбербанк";
+accountName.value = "Сбербанк";
+accountOpeningBalance.value = "0";
+
+    accountModal.hidden = false;
+});
+
+document.getElementById("closeAccountModal")?.addEventListener("click", () => {
+    accountModal.hidden = true;
+});
+
+accountBank?.addEventListener("change", () => {
+    if (!editingAccountId) {
+        accountName.value = accountBank.value;
+    }
+});
+
+document.getElementById("saveFinanceAccount")?.addEventListener("click", () => {
+    const bank = accountBank.value;
+    const name = accountName.value.trim();
+    const openingBalance = Number(accountOpeningBalance.value);
+
+    if (!name) {
+        alert("Введи название счёта");
+        return;
+    }
+
+    if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+        alert("Укажи корректный начальный баланс");
+        return;
+    }
+
+    const duplicate = accounts.some(account =>
+        account.account_type === "bank" &&
+        account.name.toLowerCase() === name.toLowerCase() &&
+        account.id !== editingAccountId
+    );
+
+    if (duplicate) {
+        alert("Счёт с таким названием уже существует");
+        return;
+    }
+
+    if (editingAccountId) {
+        const account = accounts.find(
+            item => item.id === editingAccountId
+        );
+
+        if (account) {
+            account.name = name;
+            account.bank = bank;
+            account.opening_balance = openingBalance;
+        }
+    } else {
+        accounts.push({
+            id: `bank-${Date.now()}`,
+            name,
+            bank,
+            account_type: "bank",
+            currency: "RUB",
+            opening_balance: openingBalance
+        });
+    }
+
+    saveStorage("controlAccounts", accounts);
+
+    accountModal.hidden = true;
+
+    renderAccounts();
+    renderFinanceAccounts();
+    updateFinance();
+});
+
+
+// ==============================
+// РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ СЧЕТОВ
+// ==============================
+
+document.getElementById("financeAccountsList")?.addEventListener("click", event => {
+    const editButton = event.target.closest("[data-edit-account]");
+    const deleteButton = event.target.closest("[data-delete-account]");
+
+    if (editButton) {
+        const account = accounts.find(
+            item => String(item.id) === editButton.dataset.editAccount
+        );
+
+        if (!account) return;
+
+        editingAccountId = account.id;
+        accountModalTitle.textContent = "Редактировать счёт";
+        accountBank.value = account.bank || "Другой банк";
+        accountName.value = account.name;
+        accountOpeningBalance.value = account.opening_balance || 0;
+
+        accountModal.hidden = false;
+    }
+
+    if (deleteButton) {
+        const account = accounts.find(
+            item => String(item.id) === deleteButton.dataset.deleteAccount
+        );
+
+        if (!account) return;
+
+        const hasTransactions = transactions.some(
+            item => String(item.account_id) === String(account.id)
+        );
+
+        if (hasTransactions) {
+    const confirmed = confirm(
+        `На счёте «${account.name}» есть операции.\n\nПри удалении они будут перенесены в «Наличные». Общий баланс сохранится. Продолжить?`
+    );
+
+    if (!confirmed) return;
+
+    transactions.forEach(transaction => {
+        if (String(transaction.account_id) === String(account.id)) {
+            transaction.account_id = "cash-default";
+        }
+    });
+
+    saveStorage("controlTransactions", transactions);
+}
+
+        if (!confirm(`Удалить счёт «${account.name}»?`)) return;
+
+        accounts = accounts.filter(
+            item => String(item.id) !== String(account.id)
+        );
+
+        if (selectedAccountId === account.id) {
+            selectedAccountId = "cash-default";
+        }
+
+        saveStorage("controlAccounts", accounts);
+
+        renderAccounts();
+        renderFinanceAccounts();
+        updateFinance();
+    }
+});
+
+
 
 // ==============================
 // ОПЕРАЦИИ
@@ -571,8 +943,7 @@ function renderOperations() {
                 item.type === currentOperationFilter;
         })
         .slice()
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
-
+        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
     if (!filtered.length) {
         const empty = document.createElement("p");
         empty.className = "category-empty";
@@ -729,7 +1100,9 @@ function getTransactionsByPeriod() {
 }
 
 function updateFinance() {
+        renderAccounts();
         renderOperations();
+        renderFinanceAccounts();
     const filtered = getTransactionsByPeriod();
 
     let income = 0;
@@ -751,16 +1124,20 @@ function updateFinance() {
         if (item.type === "expense") totalExpense += amount;
     });
 
-    const balance = totalIncome - totalExpense;
+    const balance = getTotalAccountsBalance();
+const cashBalance = getCashBalance();
+const bankBalance = getBankBalance();
 
     const values = {
-        balance,
-        income,
-        expense,
-        financeBalance: balance,
-        financeIncome: income,
-        financeExpense: expense
-    };
+    balance,
+    cashBalance,
+    bankBalance,
+    income,
+    expense,
+    financeBalance: balance,
+    financeIncome: income,
+    financeExpense: expense
+};
 
     Object.entries(values).forEach(([id, value]) => {
         const element = document.getElementById(id);
