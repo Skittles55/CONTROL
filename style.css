@@ -1240,3 +1240,250 @@ button {
         font-size: 11px;
     }
 }
+
+
+/* ==============================
+   CONTROL — НАКОПЛЕНИЯ
+============================== */
+
+.savings-total-card {
+    padding: 23px;
+    margin: 20px 0 22px;
+    background: linear-gradient(145deg, #292c32, #191b20);
+    border: 1px solid #393c43;
+    border-radius: 20px;
+}
+
+.savings-total-card > span {
+    color: #9297a1;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.savings-total-card h2 {
+    margin: 13px 0 8px;
+    font-size: 32px;
+    font-weight: 500;
+}
+
+.savings-total-card small {
+    color: #858b96;
+    font-size: 11px;
+}
+
+#financeSavingsList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.savings-card {
+    padding: 18px;
+    background: #1b1d22;
+    border: 1px solid #30343b;
+    border-radius: 16px;
+    animation: pageAppear 0.2s ease;
+}
+
+.savings-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.savings-name {
+    font-size: 15px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.savings-progress-text {
+    color: #b6c1b8;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.savings-description {
+    margin-top: 7px;
+    color: #858b96;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.savings-progress-track {
+    height: 7px;
+    margin: 17px 0 12px;
+    overflow: hidden;
+    background: #30343b;
+    border-radius: 10px;
+}
+
+.savings-progress-fill {
+    height: 100%;
+    background: #a5b5a8;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+.savings-card-amounts {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.savings-card-amounts strong {
+    color: #f0f1f3;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.savings-card-amounts span {
+    color: #858b96;
+    font-size: 11px;
+}
+
+.savings-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-top: 17px;
+}
+
+.savings-actions button {
+    min-height: 38px;
+    padding: 7px 5px;
+    border: 1px solid #383c44;
+    border-radius: 10px;
+    background: #25282e;
+    color: #c5c8ce;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.savings-actions button:active {
+    transform: scale(0.96);
+    background: #343941;
+}
+
+.savings-actions button:nth-last-child(2),
+.savings-actions button:last-child {
+    font-size: 16px;
+}
+
+.savings-actions button:last-child {
+    color: #d49b9b;
+}
+
+#addSavings {
+    width: 100%;
+    min-height: 53px;
+    margin-top: 15px;
+    border: 1px dashed #666d79;
+    border-radius: 14px;
+    background: #202329;
+    color: #e4e6e9;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#addSavings:active {
+    background: #2a2e36;
+}
+
+#savingsName,
+#savingsDescription,
+#savingsTarget,
+#savingsDeadline,
+#savingsOperationAmount {
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 13px 15px;
+    border: 1px solid #3a3e47;
+    border-radius: 13px;
+    outline: none;
+    background: #25282e;
+    color: #f5f5f5;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+#savingsName,
+#savingsTarget,
+#savingsDeadline,
+#savingsOperationAmount {
+    height: 52px;
+}
+
+#savingsDescription {
+    resize: vertical;
+    min-height: 85px;
+}
+
+#savingsName:focus,
+#savingsDescription:focus,
+#savingsTarget:focus,
+#savingsDeadline:focus,
+#savingsOperationAmount:focus {
+    border-color: #9299a5;
+}
+
+#savingsName::placeholder,
+#savingsDescription::placeholder,
+#savingsTarget::placeholder,
+#savingsOperationAmount::placeholder {
+    color: #646a75;
+}
+
+#saveSavings,
+#saveSavingsOperation {
+    width: 100%;
+    min-height: 53px;
+    border: none;
+    border-radius: 14px;
+    background: #e5e7e5;
+    color: #17191c;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#saveSavings:active,
+#saveSavingsOperation:active {
+    transform: scale(0.98);
+}
+
+#closeSavingsModal,
+#closeSavingsOperationModal,
+#closeSavingsHistoryModal {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #383b42;
+    border-radius: 10px;
+    background: #272a30;
+    color: #c5c8ce;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+#savingsModal .modal-header h2,
+#savingsOperationModal .modal-header h2,
+#savingsHistoryModal .modal-header h2 {
+    font-size: 20px;
+    font-weight: 500;
+}
+
+@media (max-width: 360px) {
+    .savings-card {
+        padding: 14px;
+    }
+
+    .savings-actions {
+        gap: 5px;
+    }
+
+    .savings-actions button {
+        font-size: 10px;
+    }
+}

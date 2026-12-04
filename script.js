@@ -23,7 +23,20 @@ function saveStorage(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
 }
 
+function saveSavingsData() {
+    saveStorage("controlSavings", savingsGoals);
+    saveStorage("controlSavingsHistory", savingsHistory);
+}
+
 let transactions = loadStorage("controlTransactions", []);
+
+// ==============================
+// НАКОПЛЕНИЯ — ЛОКАЛЬНЫЕ ДАННЫЕ
+// ==============================
+
+let savingsGoals = loadStorage("controlSavings", []);
+
+let savingsHistory = loadStorage("controlSavingsHistory", []);
 
 let accounts = loadStorage("controlAccounts", [
     {
@@ -285,6 +298,16 @@ document.getElementById("saveCategory")?.addEventListener("click", () => {
                     transaction.category = name;
                 }
             });
+            const openingBalance = Number(account.opening_balance) || 0;
+
+const cashAccount = accounts.find(
+    item => String(item.id) === "cash-default"
+);
+
+if (cashAccount) {
+    cashAccount.opening_balance =
+        (Number(cashAccount.opening_balance) || 0) + openingBalance;
+}
 
             saveStorage("controlTransactions", transactions);
         }
@@ -412,6 +435,7 @@ function openFinanceSection(section) {
     const sections = {
         operations: "financeOperationsContent",
         accounts: "financeAccountsContent",
+        savings: "financeSavingsContent",
         recurring: "financeRecurringContent",
         analytics: "financeAnalyticsContent"
     };
@@ -442,6 +466,7 @@ function openFinanceSection(section) {
         const names = {
             operations: "Операции",
             accounts: "Счета",
+            savings: "Накопления",
             recurring: "Регулярные платежи",
             analytics: "Аналитика"
         };
@@ -455,6 +480,10 @@ function openFinanceSection(section) {
 
 if (section === "accounts") {
     renderFinanceAccounts();
+}
+
+if (section === "savings") {
+    renderSavings();
 }
     }
 
@@ -526,7 +555,20 @@ function getAccountBalance(accountId) {
         if (transaction.type === "income") balance += amount;
         if (transaction.type === "expense") balance -= amount;
     });
+// Учитываем переводы в накопления и обратно
+savingsHistory.forEach(operation => {
+    if (String(operation.account_id) !== String(accountId)) return;
 
+    const amount = Number(operation.amount) || 0;
+
+    if (operation.type === "deposit") {
+        balance -= amount;
+    }
+
+    if (operation.type === "withdrawal") {
+        balance += amount;
+    }
+});
     return balance;
 }
 
@@ -550,6 +592,19 @@ function getBankBalance() {
     return accounts
         .filter(account => account.account_type === "bank")
         .reduce((total, account) => total + getAccountBalance(account.id), 0);
+}
+
+// Общая сумма во всех накоплениях
+function getTotalSavingsBalance() {
+    return savingsGoals.reduce(
+        (total, goal) => total + (Number(goal.current_amount) || 0),
+        0
+    );
+}
+
+// Общий баланс: счета + накопления
+function getOverallBalance() {
+    return getTotalAccountsBalance() + getTotalSavingsBalance();
 }
 
 // Отображение счетов при добавлении операции
@@ -874,11 +929,15 @@ document.getElementById("financeAccountsList")?.addEventListener("click", event 
 
         if (!account) return;
 
-        const hasTransactions = transactions.some(
-            item => String(item.account_id) === String(account.id)
-        );
+const hasTransactions = transactions.some(
+    item => String(item.account_id) === String(account.id)
+);
 
-        if (hasTransactions) {
+const hasSavingsOperations = savingsHistory.some(
+    item => String(item.account_id) === String(account.id)
+);
+
+if (hasTransactions || hasSavingsOperations) {
     const confirmed = confirm(
         `На счёте «${account.name}» есть операции.\n\nПри удалении они будут перенесены в «Наличные». Общий баланс сохранится. Продолжить?`
     );
@@ -891,11 +950,17 @@ document.getElementById("financeAccountsList")?.addEventListener("click", event 
         }
     });
 
+    savingsHistory.forEach(operation => {
+        if (String(operation.account_id) === String(account.id)) {
+            operation.account_id = "cash-default";
+        }
+    });
+
     saveStorage("controlTransactions", transactions);
+    saveSavingsData();
+} else {
+    if (!confirm(`Удалить счёт «${account.name}»?`)) return;
 }
-
-        if (!confirm(`Удалить счёт «${account.name}»?`)) return;
-
         accounts = accounts.filter(
             item => String(item.id) !== String(account.id)
         );
@@ -910,6 +975,428 @@ document.getElementById("financeAccountsList")?.addEventListener("click", event 
         renderFinanceAccounts();
         updateFinance();
     }
+});
+
+
+// ==============================
+// НАКОПЛЕНИЯ — ОТОБРАЖЕНИЕ
+// ==============================
+
+function renderSavings() {
+    const list = document.getElementById("financeSavingsList");
+    const totalElement = document.getElementById("savingsTotalBalance");
+    const countElement = document.getElementById("savingsGoalsCount");
+
+    if (!list || !totalElement || !countElement) return;
+
+    list.innerHTML = "";
+
+    const total = getTotalSavingsBalance();
+
+    totalElement.textContent =
+        `${total.toLocaleString("ru-RU")} ₽`;
+
+    countElement.textContent =
+        `${savingsGoals.length} активных накоплений`;
+
+    if (!savingsGoals.length) {
+        const empty = document.createElement("p");
+        empty.className = "category-empty";
+        empty.textContent = "Пока нет накоплений. Создай свою первую цель!";
+        list.appendChild(empty);
+        return;
+    }
+
+    savingsGoals.forEach(goal => {
+        const current = Number(goal.current_amount) || 0;
+        const target = Number(goal.target_amount) || 0;
+
+        const progress = target > 0
+            ? Math.min((current / target) * 100, 100)
+            : 0;
+
+        const card = document.createElement("div");
+        card.className = "savings-card";
+
+        card.innerHTML = `
+            <div class="savings-card-header">
+                <strong class="savings-name"></strong>
+                <span class="savings-progress-text">
+                    ${Math.round(progress)}%
+                </span>
+            </div>
+
+            <p class="savings-description"></p>
+
+            <div class="savings-progress-track">
+                <div class="savings-progress-fill"
+                     style="width: ${progress}%"></div>
+            </div>
+
+            <div class="savings-card-amounts">
+                <strong>${current.toLocaleString("ru-RU")} ₽</strong>
+                <span>из ${target.toLocaleString("ru-RU")} ₽</span>
+            </div>
+
+            <div class="savings-actions">
+                <button type="button" data-savings-action="deposit">
+                    Пополнить
+                </button>
+                <button type="button" data-savings-action="withdraw">
+                    Снять
+                </button>
+                <button type="button" data-savings-action="history">
+                    История
+                </button>
+                <button type="button" data-savings-action="edit">
+                    ✎
+                </button>
+                <button type="button" data-savings-action="delete">
+                    ×
+                </button>
+            </div>
+        `;
+
+        card.querySelector(".savings-name").textContent = goal.name;
+        card.querySelector(".savings-description").textContent =
+            goal.description || "Без описания";
+
+        card.querySelectorAll("[data-savings-action]").forEach(button => {
+            button.dataset.savingsId = goal.id;
+        });
+
+        list.appendChild(card);
+    });
+}
+
+// ==============================
+// СОЗДАНИЕ И РЕДАКТИРОВАНИЕ НАКОПЛЕНИЙ
+// ==============================
+
+const savingsModal = document.getElementById("savingsModal");
+const savingsName = document.getElementById("savingsName");
+const savingsDescription = document.getElementById("savingsDescription");
+const savingsTarget = document.getElementById("savingsTarget");
+const savingsDeadline = document.getElementById("savingsDeadline");
+
+let editingSavingsId = null;
+
+document.getElementById("addSavings")?.addEventListener("click", () => {
+    editingSavingsId = null;
+
+    document.getElementById("savingsModalTitle").textContent =
+        "Новое накопление";
+
+    savingsName.value = "";
+    savingsDescription.value = "";
+    savingsTarget.value = "";
+    savingsDeadline.value = "";
+
+    savingsModal.hidden = false;
+});
+
+document.getElementById("closeSavingsModal")?.addEventListener("click", () => {
+    savingsModal.hidden = true;
+});
+
+document.getElementById("saveSavings")?.addEventListener("click", () => {
+    const name = savingsName.value.trim();
+    const description = savingsDescription.value.trim();
+    const target = Number(savingsTarget.value);
+    const deadline = savingsDeadline.value;
+
+    if (!name) {
+        alert("Введи название накопления");
+        return;
+    }
+
+    if (!Number.isFinite(target) || target <= 0) {
+        alert("Укажи корректную целевую сумму");
+        return;
+    }
+
+    if (editingSavingsId) {
+        const goal = savingsGoals.find(
+            item => String(item.id) === String(editingSavingsId)
+        );
+
+        if (!goal) return;
+
+        goal.name = name;
+        goal.description = description;
+        goal.target_amount = target;
+        goal.deadline = deadline;
+    } else {
+        savingsGoals.push({
+            id: `savings-${Date.now()}`,
+            name,
+            description,
+            target_amount: target,
+            current_amount: 0,
+            deadline,
+            created_at: new Date().toISOString()
+        });
+    }
+
+    saveSavingsData();
+    savingsModal.hidden = true;
+
+    renderSavings();
+    updateFinance();
+});
+
+// ==============================
+// РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ НАКОПЛЕНИЙ
+// ==============================
+
+document.getElementById("financeSavingsList")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-savings-action]");
+    if (!button) return;
+
+    const goal = savingsGoals.find(
+        item => String(item.id) === String(button.dataset.savingsId)
+    );
+
+    if (!goal) return;
+
+    const action = button.dataset.savingsAction;
+
+    // РЕДАКТИРОВАНИЕ
+    if (action === "edit") {
+        editingSavingsId = goal.id;
+
+        document.getElementById("savingsModalTitle").textContent =
+            "Редактировать накопление";
+
+        savingsName.value = goal.name || "";
+        savingsDescription.value = goal.description || "";
+        savingsTarget.value = goal.target_amount || "";
+        savingsDeadline.value = goal.deadline || "";
+
+        savingsModal.hidden = false;
+    }
+
+    // УДАЛЕНИЕ
+    if (action === "delete") {
+        const current = Number(goal.current_amount) || 0;
+
+        if (current > 0) {
+            alert("Сначала сними все деньги с накопления");
+            return;
+        }
+
+        if (!confirm(`Удалить накопление «${goal.name}»?`)) {
+            return;
+        }
+
+        savingsGoals = savingsGoals.filter(
+            item => String(item.id) !== String(goal.id)
+        );
+
+        savingsHistory = savingsHistory.filter(
+            item => String(item.savings_id) !== String(goal.id)
+        );
+
+        saveSavingsData();
+        renderSavings();
+        updateFinance();
+    }
+});
+
+// ==============================
+// ПОПОЛНЕНИЕ И СНЯТИЕ НАКОПЛЕНИЙ
+// ==============================
+
+const savingsOperationModal = document.getElementById("savingsOperationModal");
+const savingsOperationAmount = document.getElementById("savingsOperationAmount");
+const savingsOperationAccount = document.getElementById("savingsOperationAccount");
+
+let activeSavingsGoalId = null;
+let currentSavingsOperationType = null;
+
+// Открытие окна пополнения или снятия
+function openSavingsOperation(goal, type) {
+    activeSavingsGoalId = goal.id;
+    currentSavingsOperationType = type;
+
+    document.getElementById("savingsOperationTitle").textContent =
+        type === "deposit" ? "Пополнение" : "Снятие";
+
+    savingsOperationAmount.value = "";
+    savingsOperationAccount.innerHTML = "";
+
+    accounts.forEach(account => {
+        const option = document.createElement("option");
+        option.value = account.id;
+        option.textContent =
+            `${account.name} — ${getAccountBalance(account.id).toLocaleString("ru-RU")} ₽`;
+
+        savingsOperationAccount.appendChild(option);
+    });
+
+    savingsOperationModal.hidden = false;
+}
+
+// Закрытие окна
+document.getElementById("closeSavingsOperationModal")?.addEventListener("click", () => {
+    savingsOperationModal.hidden = true;
+});
+
+// Обработка кнопок накоплений
+document.getElementById("financeSavingsList")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-savings-action]");
+    if (!button) return;
+
+    const action = button.dataset.savingsAction;
+
+    if (action !== "deposit" && action !== "withdraw") return;
+
+    const goal = savingsGoals.find(
+        item => String(item.id) === String(button.dataset.savingsId)
+    );
+
+    if (!goal) return;
+
+    openSavingsOperation(
+        goal,
+        action === "deposit" ? "deposit" : "withdraw"
+    );
+});
+
+// Сохранение операции
+document.getElementById("saveSavingsOperation")?.addEventListener("click", () => {
+    const amount = Number(savingsOperationAmount.value);
+    const accountId = savingsOperationAccount.value;
+
+    const goal = savingsGoals.find(
+        item => String(item.id) === String(activeSavingsGoalId)
+    );
+
+    if (!goal) return;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Укажи корректную сумму");
+        return;
+    }
+
+    const accountBalance = getAccountBalance(accountId);
+    const savingsBalance = Number(goal.current_amount) || 0;
+
+    if (currentSavingsOperationType === "deposit") {
+        if (accountBalance < amount) {
+            alert("На выбранном счёте недостаточно денег");
+            return;
+        }
+
+        goal.current_amount = savingsBalance + amount;
+    } else {
+        if (savingsBalance < amount) {
+            alert("В накоплении недостаточно денег");
+            return;
+        }
+
+        goal.current_amount = savingsBalance - amount;
+    }
+
+    savingsHistory.push({
+        id: `savings-operation-${Date.now()}`,
+        savings_id: goal.id,
+        type: currentSavingsOperationType,
+        amount,
+        account_id: accountId,
+        date: new Date().toISOString()
+    });
+
+    saveSavingsData();
+
+    savingsOperationModal.hidden = true;
+
+    renderSavings();
+    updateFinance();
+});
+
+// ==============================
+// ИСТОРИЯ НАКОПЛЕНИЙ
+// ==============================
+
+const savingsHistoryModal = document.getElementById("savingsHistoryModal");
+const savingsHistoryList = document.getElementById("savingsHistoryList");
+
+function renderSavingsHistory(goal) {
+    if (!savingsHistoryList) return;
+
+    savingsHistoryList.innerHTML = "";
+
+    const history = savingsHistory
+        .filter(item => String(item.savings_id) === String(goal.id))
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    if (!history.length) {
+        savingsHistoryList.textContent = "Истории пока нет";
+        return;
+    }
+
+    history.forEach(operation => {
+        const row = document.createElement("div");
+        row.className = "savings-history-row";
+
+        const info = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = operation.type === "deposit"
+            ? "Пополнение"
+            : "Снятие";
+
+        const account = accounts.find(
+            item => String(item.id) === String(operation.account_id)
+        );
+
+        const details = document.createElement("small");
+        const date = new Date(operation.date);
+
+        const dateText = !Number.isNaN(date.getTime())
+            ? date.toLocaleString("ru-RU")
+            : "Дата неизвестна";
+
+        details.textContent =
+            `${dateText} · ${account?.name || "Счёт не найден"}`;
+
+        info.append(title, details);
+
+        const amount = document.createElement("strong");
+        const value = Number(operation.amount) || 0;
+
+        amount.textContent =
+            `${operation.type === "deposit" ? "+" : "−"}${value.toLocaleString("ru-RU")} ₽`;
+
+        amount.className = operation.type === "deposit"
+            ? "operation-income"
+            : "operation-expense";
+
+        row.append(info, amount);
+        savingsHistoryList.appendChild(row);
+    });
+}
+
+// Открытие истории
+document.getElementById("financeSavingsList")?.addEventListener("click", event => {
+    const button = event.target.closest('[data-savings-action="history"]');
+    if (!button) return;
+
+    const goal = savingsGoals.find(
+        item => String(item.id) === String(button.dataset.savingsId)
+    );
+
+    if (!goal) return;
+
+    renderSavingsHistory(goal);
+    savingsHistoryModal.hidden = false;
+});
+
+// Закрытие истории
+document.getElementById("closeSavingsHistoryModal")?.addEventListener("click", () => {
+    savingsHistoryModal.hidden = true;
 });
 
 
@@ -1124,7 +1611,7 @@ function updateFinance() {
         if (item.type === "expense") totalExpense += amount;
     });
 
-    const balance = getTotalAccountsBalance();
+    const balance = getOverallBalance();
 const cashBalance = getCashBalance();
 const bankBalance = getBankBalance();
 

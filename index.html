@@ -128,6 +128,12 @@
                         <small>Карты и наличные</small>
                     </button>
 
+                    <button class="finance-nav-card" data-finance-page="savings">
+    <span class="finance-nav-icon">🎯</span>
+    <strong>Накопления</strong>
+    <small>Твои финансовые цели</small>
+</button>
+
                    
                     <button class="finance-nav-card" data-finance-page="recurring">
                         <span class="finance-nav-icon">↻</span>
@@ -357,6 +363,105 @@
 
     </div>
 </div>
+
+</div>
+<!-- НАКОПЛЕНИЯ -->
+<div id="financeSavingsContent" hidden>
+
+    <div class="savings-total-card">
+        <span>ВСЕГО НАКОПЛЕНО</span>
+        <h2 id="savingsTotalBalance">0 ₽</h2>
+        <small id="savingsGoalsCount">0 активных накоплений</small>
+    </div>
+
+    <div id="financeSavingsList"></div>
+
+    <button type="button" id="addSavings">
+        + Создать накопление
+    </button>
+
+    <!-- ОКНО СОЗДАНИЯ И РЕДАКТИРОВАНИЯ -->
+    <div class="modal" id="savingsModal" hidden>
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h2 id="savingsModalTitle">Новое накопление</h2>
+                <button type="button" id="closeSavingsModal">×</button>
+            </div>
+
+            <label for="savingsName">НАЗВАНИЕ ЦЕЛИ</label>
+            <input
+                type="text"
+                id="savingsName"
+                maxlength="40"
+                placeholder="Например, На машину"
+            >
+
+            <label for="savingsDescription">ОПИСАНИЕ</label>
+            <textarea
+                id="savingsDescription"
+                placeholder="Для чего копишь?"
+                rows="3"
+            ></textarea>
+
+            <label for="savingsTarget">ЦЕЛЕВАЯ СУММА</label>
+            <input
+                type="number"
+                id="savingsTarget"
+                min="1"
+                placeholder="500000"
+            >
+
+            <label for="savingsDeadline">СРОК ДОСТИЖЕНИЯ</label>
+            <input
+                type="date"
+                id="savingsDeadline"
+            >
+
+            <button type="button" id="saveSavings">
+                Сохранить накопление
+            </button>
+
+        </div>
+    </div>
+
+    <!-- ОКНО ПОПОЛНЕНИЯ И СНЯТИЯ -->
+    <div class="modal" id="savingsOperationModal" hidden>
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h2 id="savingsOperationTitle">Пополнение</h2>
+                <button type="button" id="closeSavingsOperationModal">×</button>
+            </div>
+
+            <label for="savingsOperationAmount">СУММА</label>
+            <input
+                type="number"
+                id="savingsOperationAmount"
+                min="1"
+                placeholder="0"
+            >
+
+            <label for="savingsOperationAccount">СЧЁТ</label>
+            <select id="savingsOperationAccount"></select>
+
+            <button type="button" id="saveSavingsOperation">
+                Подтвердить
+            </button>
+
+        </div>
+    </div>
+
+    <div id="savingsHistoryModal" class="modal" hidden>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>История накопления</h2>
+                <button type="button" id="closeSavingsHistoryModal">×</button>
+            </div>
+
+            <div id="savingsHistoryList"></div>
+        </div>
+    </div>
 
 </div>
 
