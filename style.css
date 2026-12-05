@@ -1487,3 +1487,94 @@ button {
         font-size: 10px;
     }
 }
+
+
+/* ==============================
+   РЕГУЛЯРНЫЕ ПЛАТЕЖИ
+============================== */
+
+.recurring-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #191a1e;
+    border: 1px solid #303238;
+    border-radius: 14px;
+}
+
+.recurring-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.recurring-info strong {
+    font-size: 15px;
+}
+
+.recurring-info small {
+    color: #92949c;
+    font-size: 12px;
+}
+
+.recurring-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.recurring-actions button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #383a40;
+    border-radius: 8px;
+    background: #22242a;
+    color: #fff;
+    cursor: pointer;
+}
+
+.recurring-notice {
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #29251b;
+    border: 1px solid #66552f;
+    border-radius: 12px;
+    color: #e8c77d;
+    font-size: 13px;
+}
+
+.recurring-emoji {
+    min-width: 42px;
+    min-height: 42px;
+    margin: 4px;
+    border: 1px solid #383a40;
+    border-radius: 10px;
+    background: #22242a;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.recurring-emoji.selected {
+    border-color: #a5c9ad;
+    background: #29352d;
+}
+
+#recurringEmojiOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 10px 0 16px;
+}
+
+@media (max-width: 420px) {
+    .recurring-card {
+        flex-wrap: wrap;
+    }
+
+    .recurring-card > strong {
+        margin-left: auto;
+    }
+}
