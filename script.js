@@ -788,6 +788,202 @@ categoryList?.addEventListener("click", event => {
     }
 });
 
+
+// ==============================
+// ФИНАНСОВАЯ АНАЛИТИКА
+// ==============================
+
+function renderFinanceAnalytics() {
+    const summary = document.getElementById("financeAnalyticsSummary");
+    const chart = document.getElementById("financeAnalyticsChart");
+    const categoryBlock = document.getElementById("financeAnalyticsCategories");
+
+    if (!summary || !chart || !categoryBlock) return;
+
+    summary.innerHTML = "";
+    chart.innerHTML = "";
+    categoryBlock.innerHTML = "";
+
+    let income = 0;
+    let expense = 0;
+
+    transactions.forEach(item => {
+        const amount = Number(item.amount) || 0;
+
+        if (item.type === "income") income += amount;
+        if (item.type === "expense") expense += amount;
+    });
+
+    const balance = income - expense;
+
+    const cards = [
+        { title: "Доходы", value: income, color: "#A5C9AD" },
+        { title: "Расходы", value: expense, color: "#D49B9B" },
+        { title: "Разница", value: balance, color: "#8DB8D8" }
+    ];
+
+    cards.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "analytics-summary-card";
+
+        const title = document.createElement("small");
+        title.textContent = item.title;
+
+        const value = document.createElement("strong");
+        value.textContent =
+            `${item.value.toLocaleString("ru-RU")} ₽`;
+        value.style.color = item.color;
+
+        card.append(title, value);
+        summary.appendChild(card);
+    });
+
+    // Доходы и расходы за последние 6 месяцев
+
+    const months = [];
+
+    for (let i = 5; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(1);
+        date.setHours(0, 0, 0, 0);
+        date.setMonth(date.getMonth() - i);
+
+        months.push({
+            year: date.getFullYear(),
+            month: date.getMonth(),
+            label: date.toLocaleDateString("ru-RU", {
+                month: "short"
+            }),
+            income: 0,
+            expense: 0
+        });
+    }
+
+    transactions.forEach(item => {
+        const date = new Date(item.date);
+        if (Number.isNaN(date.getTime())) return;
+
+        const month = months.find(item =>
+            item.year === date.getFullYear() &&
+            item.month === date.getMonth()
+        );
+
+        if (!month) return;
+
+        const amount = Number(item.amount) || 0;
+
+        if (item.type === "income") month.income += amount;
+        if (item.type === "expense") month.expense += amount;
+    });
+
+    const maxValue = Math.max(
+        1,
+        ...months.flatMap(item => [item.income, item.expense])
+    );
+
+    const chartTitle = document.createElement("h3");
+    chartTitle.textContent = "Доходы и расходы по месяцам";
+    chart.appendChild(chartTitle);
+
+    months.forEach(month => {
+        const row = document.createElement("div");
+        row.className = "analytics-month";
+
+        const label = document.createElement("strong");
+        label.textContent = month.label;
+
+        const bars = document.createElement("div");
+        bars.className = "analytics-bars";
+
+        [
+            { value: month.income, color: "#A5C9AD" },
+            { value: month.expense, color: "#D49B9B" }
+        ].forEach(item => {
+            const bar = document.createElement("div");
+            bar.className = "analytics-bar";
+            bar.style.width = `${item.value / maxValue * 100}%`;
+            bar.style.background = item.color;
+            bars.appendChild(bar);
+        });
+
+        const values = document.createElement("small");
+        values.textContent =
+            `+${month.income.toLocaleString("ru-RU")} ₽ / −${month.expense.toLocaleString("ru-RU")} ₽`;
+
+        row.append(label, bars, values);
+        chart.appendChild(row);
+    });
+
+    // Расходы по категориям
+
+    const categoryTotals = {};
+
+    transactions
+        .filter(item => item.type === "expense")
+        .forEach(item => {
+            const category = categories.find(
+                cat => cat.id === item.category_id
+            );
+
+            const name = category?.name || item.category || "Другое";
+            const emoji = category?.emoji || "📦";
+
+            if (!categoryTotals[name]) {
+                categoryTotals[name] = {
+                    name,
+                    emoji,
+                    color: category?.color || "#8DB8D8",
+                    amount: 0
+                };
+            }
+
+            categoryTotals[name].amount += Number(item.amount) || 0;
+        });
+
+    const categoryTitle = document.createElement("h3");
+    categoryTitle.textContent = "Расходы по категориям";
+    categoryBlock.appendChild(categoryTitle);
+
+    const sortedCategories = Object.values(categoryTotals)
+        .sort((a, b) => b.amount - a.amount);
+
+    if (!sortedCategories.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "Пока нет расходов для анализа";
+        categoryBlock.appendChild(empty);
+        return;
+    }
+
+    sortedCategories.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "analytics-category";
+
+        const info = document.createElement("div");
+
+        const name = document.createElement("strong");
+        name.textContent = `${item.emoji} ${item.name}`;
+
+        const amount = document.createElement("small");
+        amount.textContent =
+            `${item.amount.toLocaleString("ru-RU")} ₽`;
+
+        info.append(name, amount);
+
+        const track = document.createElement("div");
+        track.className = "analytics-category-track";
+
+        const fill = document.createElement("div");
+        fill.className = "analytics-category-fill";
+        fill.style.width = `${item.amount / expense * 100}%`;
+        fill.style.background = item.color;
+
+        track.appendChild(fill);
+        row.append(info, track);
+        categoryBlock.appendChild(row);
+    });
+}
+
+
 // ==============================
 // НАВИГАЦИЯ
 // ==============================
@@ -849,6 +1045,7 @@ function showFinanceMenu() {
     pageTitle.textContent = "Финансы";
 }
 
+
 function openFinanceSection(section) {
     const navigation = document.querySelector(".finance-navigation");
     const overview = document.getElementById("financeOverview");
@@ -878,17 +1075,22 @@ function openFinanceSection(section) {
         overview.hidden = false;
         pageTitle.textContent = "Финансы / Обзор";
         updateFinance();
+
     } else if (section === "categories") {
         categoryPage.hidden = false;
         pageTitle.textContent = "Финансы / Категории";
         renderCategories();
+
     } else if (section === "recurring") {
         recurring.hidden = false;
         pageTitle.textContent = "Финансы / Регулярные платежи";
         renderRecurring();
+
     } else if (section === "analytics") {
         analytics.hidden = false;
         pageTitle.textContent = "Финансы / Аналитика";
+        renderFinanceAnalytics();
+
     } else if (sections[section]) {
         other.hidden = false;
         document.getElementById(sections[section]).hidden = false;
