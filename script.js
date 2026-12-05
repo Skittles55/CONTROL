@@ -1768,6 +1768,76 @@ function renderSavings() {
 
     const total = getTotalSavingsBalance();
 
+    initSavingsSimulator();
+
+   // ==============================
+// СИМУЛЯТОР НАКОПЛЕНИЙ
+// ==============================
+
+function initSavingsSimulator() {
+    const amountInput = document.getElementById("simulatorMonthlyAmount");
+    const resultElement = document.getElementById("simulatorResult");
+    const depositsElement = document.getElementById("simulatorDeposits");
+    const initialElement = document.getElementById("simulatorInitial");
+    const periodLabel = document.getElementById("simulatorPeriodLabel");
+    const description = document.getElementById("simulatorDescription");
+    const periodButtons = document.querySelectorAll("[data-simulator-years]");
+
+    if (
+        !amountInput ||
+        !resultElement ||
+        !depositsElement ||
+        !initialElement ||
+        !periodLabel ||
+        !description
+    ) return;
+
+    const formatMoney = value =>
+        `${Math.round(value).toLocaleString("ru-RU")} ₽`;
+
+    function update() {
+        const monthlyAmount = Math.max(0, Number(amountInput.value) || 0);
+
+        const activeButton = document.querySelector(
+            "[data-simulator-years].active"
+        );
+
+        const years = Number(activeButton?.dataset.simulatorYears || 3);
+        const initialAmount = getTotalSavingsBalance();
+        const futureDeposits = monthlyAmount * years * 12;
+
+        resultElement.textContent =
+            formatMoney(initialAmount + futureDeposits);
+
+        depositsElement.textContent = formatMoney(futureDeposits);
+        initialElement.textContent = formatMoney(initialAmount);
+
+        periodLabel.textContent =
+            `${years} ${years === 1 ? "ГОД" : years < 5 ? "ГОДА" : "ЛЕТ"}`;
+
+        description.textContent =
+            `При пополнении ${formatMoney(monthlyAmount)} ежемесячно, без доходности`;
+    }
+
+    if (!amountInput.dataset.simulatorInitialized) {
+        amountInput.addEventListener("input", update);
+        amountInput.dataset.simulatorInitialized = "true";
+
+        periodButtons.forEach(button => {
+            button.addEventListener("click", () => {
+                periodButtons.forEach(item => {
+                    item.classList.remove("active");
+                });
+
+                button.classList.add("active");
+                update();
+            });
+        });
+    }
+
+    update();
+}
+
     totalElement.textContent =
         `${total.toLocaleString("ru-RU")} ₽`;
 
