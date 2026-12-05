@@ -2006,3 +2006,200 @@ button {
     font-size: 16px !important;
     font-weight: 700 !important;
 }
+
+
+/* ==============================
+   CONTROL — SAVINGS SIMULATOR
+============================== */
+
+.savings-simulator {
+    margin-top: 28px;
+    padding: 20px;
+    background: linear-gradient(145deg, #202329, #17191e);
+    border: 1px solid #343840;
+    border-radius: 20px;
+    animation: pageAppear 0.25s ease;
+}
+
+.simulator-heading {
+    margin-bottom: 22px;
+}
+
+.simulator-heading h3 {
+    margin: 0;
+    color: #f2f3f5;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.simulator-label {
+    display: block;
+    margin-bottom: 11px;
+    color: #9297a1;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.3px;
+}
+
+.simulator-field {
+    padding: 15px;
+    margin-bottom: 22px;
+    background: #14161a;
+    border: 1px solid #343840;
+    border-radius: 15px;
+}
+
+.simulator-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.simulator-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f5f5f5;
+    font-family: inherit;
+    font-size: 27px;
+    font-weight: 500;
+}
+
+.simulator-input-wrap input:focus {
+    outline: none;
+}
+
+.simulator-input-wrap span {
+    color: #9297a1;
+    font-size: 21px;
+}
+
+.simulator-periods {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 22px;
+}
+
+.simulator-periods button {
+    min-height: 42px;
+    padding: 8px 4px;
+    background: #191c21;
+    border: 1px solid #343840;
+    border-radius: 11px;
+    color: #9297a1;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.simulator-periods button.active {
+    background: #e5e7e5;
+    border-color: #e5e7e5;
+    color: #17191c;
+}
+
+.simulator-periods button:active {
+    transform: scale(0.96);
+}
+
+.simulator-result {
+    padding: 21px 17px;
+    margin-bottom: 12px;
+    background: linear-gradient(145deg, #292d34, #202329);
+    border: 1px solid #414650;
+    border-radius: 16px;
+}
+
+.simulator-result > span {
+    display: block;
+    margin-bottom: 12px;
+    color: #a0a6b0;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+}
+
+.simulator-result strong {
+    display: block;
+    color: #ffffff;
+    font-size: 30px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.simulator-result small {
+    display: block;
+    margin-top: 9px;
+    color: #9297a1;
+    font-size: 11px;
+}
+
+.simulator-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 5px 15px;
+    background: #191c21;
+    border: 1px solid #30343b;
+    border-radius: 14px;
+}
+
+.simulator-details > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 49px;
+    border-bottom: 1px solid #30343b;
+}
+
+.simulator-details > div:last-child {
+    border-bottom: none;
+}
+
+.simulator-details span {
+    color: #9297a1;
+    font-size: 12px;
+}
+
+.simulator-details strong {
+    color: #e8e9ec;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: right;
+}
+
+.simulator-description {
+    margin-top: 14px;
+    color: #777e88;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+@media (max-width: 380px) {
+    .savings-simulator {
+        padding: 15px;
+    }
+
+    .simulator-heading h3 {
+        font-size: 17px;
+    }
+
+    .simulator-result strong {
+        font-size: 25px;
+    }
+
+    .simulator-periods {
+        gap: 5px;
+    }
+
+    .simulator-periods button {
+        font-size: 11px;
+    }
+}
