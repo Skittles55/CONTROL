@@ -99,6 +99,438 @@ if (!Array.isArray(categories)) {
     saveStorage("controlCategories", categories);
 }
 
+
+// ==============================
+// РЕГУЛЯРНЫЕ ПЛАТЕЖИ
+// ==============================
+
+let recurringPayments = loadStorage("controlRecurringPayments", []);
+let editingRecurringId = null;
+let selectedRecurringEmoji = "💳";
+
+const recurringModal = document.getElementById("recurringModal");
+const recurringName = document.getElementById("recurringName");
+const recurringType = document.getElementById("recurringType");
+const recurringAmount = document.getElementById("recurringAmount");
+const recurringCategory = document.getElementById("recurringCategory");
+const recurringAccount = document.getElementById("recurringAccount");
+const recurringFrequency = document.getElementById("recurringFrequency");
+const recurringNextDate = document.getElementById("recurringNextDate");
+
+function saveRecurringPayments() {
+    saveStorage("controlRecurringPayments", recurringPayments);
+}
+
+function getLocalDateString(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(value) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day, 12, 0, 0, 0);
+}
+
+function addRecurringPeriod(dateString, frequency) {
+    const date = parseLocalDate(dateString);
+    const originalDay = date.getDate();
+
+    if (frequency === "daily") {
+        date.setDate(date.getDate() + 1);
+    } else if (frequency === "weekly") {
+        date.setDate(date.getDate() + 7);
+    } else if (frequency === "monthly") {
+        date.setDate(1);
+        date.setMonth(date.getMonth() + 1);
+
+        const lastDay = new Date(
+            date.getFullYear(),
+            date.getMonth() + 1,
+            0
+        ).getDate();
+
+        date.setDate(Math.min(originalDay, lastDay));
+    } else if (frequency === "yearly") {
+        const month = date.getMonth();
+        date.setFullYear(date.getFullYear() + 1);
+
+        if (date.getMonth() !== month) {
+            date.setDate(0);
+        }
+    }
+
+    return getLocalDateString(date);
+}
+
+function fillRecurringOptions() {
+    if (!recurringCategory || !recurringAccount) return;
+
+    const type = recurringType.value;
+
+    recurringCategory.innerHTML =
+        '<option value="">Выбери категорию</option>';
+
+    categories
+        .filter(category => category.type === type)
+        .forEach(category => {
+            const option = document.createElement("option");
+            option.value = category.id;
+            option.textContent = `${category.emoji} ${category.name}`;
+            recurringCategory.appendChild(option);
+        });
+
+    recurringAccount.innerHTML =
+        '<option value="">Выбери счёт</option>';
+
+    accounts.forEach(account => {
+        const option = document.createElement("option");
+        option.value = account.id;
+        option.textContent = account.name;
+        recurringAccount.appendChild(option);
+    });
+}
+
+function openRecurringModal(payment = null) {
+    editingRecurringId = payment?.id || null;
+
+    document.getElementById("recurringModalTitle").textContent =
+        payment ? "Редактировать платёж" : "Новый платёж";
+
+    recurringName.value = payment?.name || "";
+    recurringType.value = payment?.type || "expense";
+    recurringAmount.value = payment?.amount ?? "";
+    recurringFrequency.value = payment?.frequency || "monthly";
+    recurringNextDate.value =
+        payment?.nextDate || getLocalDateString();
+
+    selectedRecurringEmoji = payment?.emoji || "💳";
+
+    document.querySelectorAll(".recurring-emoji").forEach(button => {
+        button.classList.toggle(
+            "selected",
+            button.textContent.trim() === selectedRecurringEmoji
+        );
+    });
+
+    fillRecurringOptions();
+
+    if (payment) {
+        recurringCategory.value = payment.categoryId;
+        recurringAccount.value = payment.accountId;
+    }
+
+    recurringModal.hidden = false;
+}
+
+function renderRecurring() {
+    const list = document.getElementById("financeRecurringList");
+    const notice = document.getElementById("financeRecurringNotice");
+
+    if (!list) return;
+
+    list.innerHTML = "";
+    notice.innerHTML = "";
+
+    const today = getLocalDateString();
+
+    const upcoming = recurringPayments
+        .filter(payment => {
+            const difference = Math.round(
+                (parseLocalDate(payment.nextDate) -
+                 parseLocalDate(today)) / 86400000
+            );
+
+            return difference === 2;
+        });
+
+    upcoming.forEach(payment => {
+        const warning = document.createElement("div");
+        warning.className = "recurring-notice";
+        warning.textContent =
+            `⚠️ Через 2 дня: ${payment.emoji} ${payment.name} — ` +
+            `${Number(payment.amount).toLocaleString("ru-RU")} ₽`;
+
+        notice.appendChild(warning);
+    });
+
+    if (!recurringPayments.length) {
+        const empty = document.createElement("p");
+        empty.className = "category-empty";
+        empty.textContent =
+            "Регулярных платежей пока нет. Добавь первый платёж.";
+
+        list.appendChild(empty);
+        return;
+    }
+
+    recurringPayments
+        .slice()
+        .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+        .forEach(payment => {
+            const card = document.createElement("div");
+            card.className = "recurring-card";
+
+            const category = categories.find(
+                item => item.id === payment.categoryId
+            );
+
+            const account = accounts.find(
+                item => String(item.id) === String(payment.accountId)
+            );
+
+            const frequencyNames = {
+                daily: "Каждый день",
+                weekly: "Каждую неделю",
+                monthly: "Каждый месяц",
+                yearly: "Каждый год"
+            };
+
+            const info = document.createElement("div");
+            info.className = "recurring-info";
+
+            const title = document.createElement("strong");
+            title.textContent = `${payment.emoji} ${payment.name}`;
+
+            const details = document.createElement("small");
+            details.textContent =
+                `${category?.name || "Категория удалена"} · ` +
+                `${account?.name || "Счёт удалён"} · ` +
+                `${frequencyNames[payment.frequency] || "Период не указан"}`;
+
+            const date = document.createElement("small");
+            date.textContent = `Следующая дата: ${payment.nextDate}`;
+
+            info.append(title, details, date);
+
+            const amount = document.createElement("strong");
+            amount.className = payment.type === "income"
+                ? "operation-income"
+                : "operation-expense";
+
+            amount.textContent =
+                `${payment.type === "income" ? "+" : "−"}` +
+                `${Number(payment.amount).toLocaleString("ru-RU")} ₽`;
+
+            const actions = document.createElement("div");
+            actions.className = "recurring-actions";
+
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.textContent = "✎";
+            editButton.dataset.recurringAction = "edit";
+            editButton.dataset.id = payment.id;
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "×";
+            deleteButton.dataset.recurringAction = "delete";
+            deleteButton.dataset.id = payment.id;
+
+            actions.append(editButton, deleteButton);
+            card.append(info, amount, actions);
+            list.appendChild(card);
+        });
+}
+
+// Выбор иконки
+document.querySelectorAll(".recurring-emoji").forEach(button => {
+    button.addEventListener("click", () => {
+        selectedRecurringEmoji = button.textContent.trim();
+
+        document.querySelectorAll(".recurring-emoji").forEach(item => {
+            item.classList.toggle("selected", item === button);
+        });
+    });
+});
+
+// При смене типа обновляем категории
+recurringType?.addEventListener("change", () => {
+    fillRecurringOptions();
+});
+
+// Открытие формы
+document.getElementById("addRecurring")?.addEventListener("click", () => {
+    openRecurringModal();
+});
+
+// Закрытие формы
+document.getElementById("closeRecurringModal")?.addEventListener("click", () => {
+    recurringModal.hidden = true;
+});
+
+// Сохранение платежа
+document.getElementById("saveRecurring")?.addEventListener("click", () => {
+    const name = recurringName.value.trim();
+    const type = recurringType.value;
+    const amount = Number(recurringAmount.value);
+    const categoryId = recurringCategory.value;
+    const accountId = recurringAccount.value;
+    const frequency = recurringFrequency.value;
+    const nextDate = recurringNextDate.value;
+
+    const category = categories.find(item =>
+        item.id === categoryId && item.type === type
+    );
+
+    const account = accounts.find(item =>
+        String(item.id) === String(accountId)
+    );
+
+    if (!name) {
+        alert("Введи название платежа");
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Укажи корректную сумму");
+        return;
+    }
+
+    if (!category || !account || !nextDate) {
+        alert("Заполни категорию, счёт и дату");
+        return;
+    }
+
+    if (editingRecurringId) {
+        const payment = recurringPayments.find(
+            item => item.id === editingRecurringId
+        );
+
+        if (!payment) return;
+
+        payment.name = name;
+        payment.type = type;
+        payment.amount = amount;
+        payment.categoryId = categoryId;
+        payment.accountId = accountId;
+        payment.frequency = frequency;
+        payment.nextDate = nextDate;
+        payment.emoji = selectedRecurringEmoji;
+    } else {
+        recurringPayments.push({
+            id: `recurring-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name,
+            type,
+            amount,
+            categoryId,
+            accountId,
+            frequency,
+            nextDate,
+            emoji: selectedRecurringEmoji
+        });
+    }
+
+    saveRecurringPayments();
+    recurringModal.hidden = true;
+    renderRecurring();
+});
+
+// Редактирование и удаление
+document.getElementById("financeRecurringList")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-recurring-action]");
+    if (!button) return;
+
+    const payment = recurringPayments.find(
+        item => item.id === button.dataset.id
+    );
+
+    if (!payment) return;
+
+    if (button.dataset.recurringAction === "edit") {
+        openRecurringModal(payment);
+    }
+
+    if (button.dataset.recurringAction === "delete") {
+        if (!confirm(`Удалить регулярный платёж «${payment.name}»?`)) {
+            return;
+        }
+
+        recurringPayments = recurringPayments.filter(
+            item => item.id !== payment.id
+        );
+
+        saveRecurringPayments();
+        renderRecurring();
+    }
+});
+
+// ==============================
+// АВТОМАТИЧЕСКАЯ ОБРАБОТКА ПЛАТЕЖЕЙ
+// ==============================
+
+function processRecurringPayments() {
+    const today = getLocalDateString();
+    let transactionsChanged = false;
+    let recurringChanged = false;
+
+    recurringPayments.forEach(payment => {
+        if (!payment.nextDate || !payment.frequency) return;
+
+        let safetyCounter = 0;
+
+        while (payment.nextDate <= today && safetyCounter < 1000) {
+            const dueDate = payment.nextDate;
+
+            const transactionId =
+                `recurring-transaction-${payment.id}-${dueDate}`;
+
+            const alreadyAdded = transactions.some(
+                item => item.id === transactionId
+            );
+
+            if (!alreadyAdded) {
+                const category = categories.find(
+                    item => item.id === payment.categoryId
+                );
+
+                const account = accounts.find(
+                    item => String(item.id) === String(payment.accountId)
+                );
+
+                if (!category || !account) {
+                    break;
+                }
+
+                const transactionDate = parseLocalDate(dueDate);
+
+                transactions.push({
+                    id: transactionId,
+                    type: payment.type,
+                    amount: Number(payment.amount),
+                    category_id: payment.categoryId,
+                    category: category.name,
+                    account_id: payment.accountId,
+                    date: transactionDate.toISOString(),
+                    recurring_id: payment.id
+                });
+
+                transactionsChanged = true;
+            }
+
+            payment.nextDate = addRecurringPeriod(
+                payment.nextDate,
+                payment.frequency
+            );
+
+            recurringChanged = true;
+            safetyCounter++;
+        }
+    });
+
+    if (transactionsChanged) {
+        saveStorage("controlTransactions", transactions);
+        updateFinance();
+    }
+
+    if (recurringChanged) {
+        saveRecurringPayments();
+    }
+}
+
+
 let currentCategoryType = "income";
 let editingCategoryId = null;
 let selectedEmoji = "💰";
@@ -298,16 +730,6 @@ document.getElementById("saveCategory")?.addEventListener("click", () => {
                     transaction.category = name;
                 }
             });
-            const openingBalance = Number(account.opening_balance) || 0;
-
-const cashAccount = accounts.find(
-    item => String(item.id) === "cash-default"
-);
-
-if (cashAccount) {
-    cashAccount.opening_balance =
-        (Number(cashAccount.opening_balance) || 0) + openingBalance;
-}
 
             saveStorage("controlTransactions", transactions);
         }
@@ -415,35 +837,38 @@ function openPage(page) {
     window.scrollTo(0, 0);
 }
 
+
 function showFinanceMenu() {
     document.querySelector(".finance-navigation").hidden = false;
     document.getElementById("financeOverview").hidden = true;
     document.getElementById("financeCategories").hidden = true;
     document.getElementById("financeOtherSection").hidden = true;
+    document.getElementById("financeRecurringContent").hidden = true;
+    document.getElementById("financeAnalyticsContent").hidden = true;
 
     pageTitle.textContent = "Финансы";
 }
-
-
 
 function openFinanceSection(section) {
     const navigation = document.querySelector(".finance-navigation");
     const overview = document.getElementById("financeOverview");
     const categoryPage = document.getElementById("financeCategories");
     const other = document.getElementById("financeOtherSection");
+    const recurring = document.getElementById("financeRecurringContent");
+    const analytics = document.getElementById("financeAnalyticsContent");
 
     const sections = {
         operations: "financeOperationsContent",
         accounts: "financeAccountsContent",
-        savings: "financeSavingsContent",
-        recurring: "financeRecurringContent",
-        analytics: "financeAnalyticsContent"
+        savings: "financeSavingsContent"
     };
 
     navigation.hidden = true;
     overview.hidden = true;
     categoryPage.hidden = true;
     other.hidden = true;
+    recurring.hidden = true;
+    analytics.hidden = true;
 
     Object.values(sections).forEach(id => {
         document.getElementById(id).hidden = true;
@@ -453,12 +878,17 @@ function openFinanceSection(section) {
         overview.hidden = false;
         pageTitle.textContent = "Финансы / Обзор";
         updateFinance();
-
     } else if (section === "categories") {
         categoryPage.hidden = false;
         pageTitle.textContent = "Финансы / Категории";
         renderCategories();
-
+    } else if (section === "recurring") {
+        recurring.hidden = false;
+        pageTitle.textContent = "Финансы / Регулярные платежи";
+        renderRecurring();
+    } else if (section === "analytics") {
+        analytics.hidden = false;
+        pageTitle.textContent = "Финансы / Аналитика";
     } else if (sections[section]) {
         other.hidden = false;
         document.getElementById(sections[section]).hidden = false;
@@ -466,25 +896,17 @@ function openFinanceSection(section) {
         const names = {
             operations: "Операции",
             accounts: "Счета",
-            savings: "Накопления",
-            recurring: "Регулярные платежи",
-            analytics: "Аналитика"
+            savings: "Накопления"
         };
 
-        document.getElementById("financeOtherTitle").textContent = names[section];
+        document.getElementById("financeOtherTitle").textContent =
+            names[section];
+
         pageTitle.textContent = "Финансы / " + names[section];
 
-       if (section === "operations") {
-    renderOperations();
-}
-
-if (section === "accounts") {
-    renderFinanceAccounts();
-}
-
-if (section === "savings") {
-    renderSavings();
-}
+        if (section === "operations") renderOperations();
+        if (section === "accounts") renderFinanceAccounts();
+        if (section === "savings") renderSavings();
     }
 
     window.scrollTo(0, 0);
@@ -929,6 +1351,8 @@ document.getElementById("financeAccountsList")?.addEventListener("click", event 
 
         if (!account) return;
 
+const openingBalance = Number(account.opening_balance) || 0;
+
 const hasTransactions = transactions.some(
     item => String(item.account_id) === String(account.id)
 );
@@ -937,9 +1361,9 @@ const hasSavingsOperations = savingsHistory.some(
     item => String(item.account_id) === String(account.id)
 );
 
-if (hasTransactions || hasSavingsOperations) {
+if (hasTransactions || hasSavingsOperations || openingBalance !== 0) {
     const confirmed = confirm(
-        `На счёте «${account.name}» есть операции.\n\nПри удалении они будут перенесены в «Наличные». Общий баланс сохранится. Продолжить?`
+        `При удалении счёта «${account.name}» его начальный баланс и операции будут перенесены в «Наличные». Общий баланс сохранится. Продолжить?`
     );
 
     if (!confirmed) return;
@@ -956,27 +1380,36 @@ if (hasTransactions || hasSavingsOperations) {
         }
     });
 
+    const cashAccount = accounts.find(
+        item => String(item.id) === "cash-default"
+    );
+
+    if (cashAccount) {
+        cashAccount.opening_balance =
+            (Number(cashAccount.opening_balance) || 0) + openingBalance;
+    }
+
     saveStorage("controlTransactions", transactions);
     saveSavingsData();
 } else {
     if (!confirm(`Удалить счёт «${account.name}»?`)) return;
 }
-        accounts = accounts.filter(
-            item => String(item.id) !== String(account.id)
-        );
 
-        if (selectedAccountId === account.id) {
-            selectedAccountId = "cash-default";
-        }
+accounts = accounts.filter(
+    item => String(item.id) !== String(account.id)
+);
 
-        saveStorage("controlAccounts", accounts);
+if (selectedAccountId === account.id) {
+    selectedAccountId = "cash-default";
+}
 
-        renderAccounts();
-        renderFinanceAccounts();
-        updateFinance();
+saveStorage("controlAccounts", accounts);
+
+renderAccounts();
+renderFinanceAccounts();
+updateFinance();
     }
 });
-
 
 // ==============================
 // НАКОПЛЕНИЯ — ОТОБРАЖЕНИЕ
@@ -1778,6 +2211,8 @@ financePeriod?.addEventListener("change", () => {
 // ==============================
 // ЗАПУСК
 // ==============================
+
+processRecurringPayments();
 
 renderCategories();
 updateCategories();
