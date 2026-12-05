@@ -1186,6 +1186,7 @@ function showFinanceMenu() {
 }
 
 
+
 function openFinanceSection(section) {
     const navigation = document.querySelector(".finance-navigation");
     const overview = document.getElementById("financeOverview");
@@ -1233,7 +1234,9 @@ function openFinanceSection(section) {
 
     } else if (sections[section]) {
         other.hidden = false;
-        document.getElementById(sections[section]).hidden = false;
+
+        const content = document.getElementById(sections[section]);
+        content.hidden = false;
 
         const names = {
             operations: "Операции",
@@ -1246,9 +1249,17 @@ function openFinanceSection(section) {
 
         pageTitle.textContent = "Финансы / " + names[section];
 
-        if (section === "operations") renderOperations();
-        if (section === "accounts") renderFinanceAccounts();
-        if (section === "savings") renderSavings();
+        if (section === "operations") {
+            renderOperations();
+        }
+
+        if (section === "accounts") {
+            renderFinanceAccounts();
+        }
+
+        if (section === "savings") {
+            renderSavings();
+        }
     }
 
     window.scrollTo(0, 0);
