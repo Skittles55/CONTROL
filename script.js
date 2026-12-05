@@ -225,6 +225,8 @@ function openRecurringModal(payment = null) {
     recurringModal.hidden = false;
 }
 
+let currentRecurringFilter = "upcoming";
+
 function renderRecurring() {
     const list = document.getElementById("financeRecurringList");
     const notice = document.getElementById("financeRecurringNotice");
@@ -232,107 +234,177 @@ function renderRecurring() {
     if (!list) return;
 
     list.innerHTML = "";
-    notice.innerHTML = "";
+    if (notice) notice.innerHTML = "";
 
     const today = getLocalDateString();
 
-    const upcoming = recurringPayments
-        .filter(payment => {
-            const difference = Math.round(
-                (parseLocalDate(payment.nextDate) -
-                 parseLocalDate(today)) / 86400000
-            );
+    const formatMoney = value =>
+        `${Number(value || 0).toLocaleString("ru-RU")} ₽`;
 
-            return difference === 2;
+    const formatDate = value => {
+        if (!value) return "Дата не указана";
+
+        const date = parseLocalDate(value);
+
+        return date.toLocaleDateString("ru-RU", {
+            day: "numeric",
+            month: "long"
+        });
+    };
+
+    const frequencyNames = {
+        daily: "Каждый день",
+        weekly: "Каждую неделю",
+        monthly: "Каждый месяц",
+        yearly: "Каждый год"
+    };
+
+    const monthlyMultipliers = {
+        daily: 30.4375,
+        weekly: 4.345,
+        monthly: 1,
+        yearly: 1 / 12
+    };
+
+    const monthlyTotal = recurringPayments
+        .filter(payment => payment.type === "expense")
+        .reduce((total, payment) => {
+            const multiplier =
+                monthlyMultipliers[payment.frequency] || 0;
+
+            return total +
+                (Number(payment.amount) || 0) * multiplier;
+        }, 0);
+
+    const summary = document.createElement("div");
+    summary.className = "recurring-summary";
+
+    const summaryLabel = document.createElement("small");
+    summaryLabel.textContent = "ЗАПЛАНИРОВАНО В МЕСЯЦ";
+
+    const summaryAmount = document.createElement("strong");
+    summaryAmount.textContent = formatMoney(monthlyTotal);
+
+    const summaryCount = document.createElement("span");
+    summaryCount.textContent =
+        `${recurringPayments.length} активных платежа`;
+
+    summary.append(summaryLabel, summaryAmount, summaryCount);
+    list.appendChild(summary);
+
+    const tabs = document.createElement("div");
+    tabs.className = "recurring-tabs";
+
+    [
+        { id: "upcoming", title: "Предстоящие" },
+        { id: "all", title: "Все платежи" }
+    ].forEach(tab => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = tab.title;
+        button.className =
+            currentRecurringFilter === tab.id ? "active" : "";
+
+        button.addEventListener("click", () => {
+            currentRecurringFilter = tab.id;
+            renderRecurring();
         });
 
-    upcoming.forEach(payment => {
-        const warning = document.createElement("div");
-        warning.className = "recurring-notice";
-        warning.textContent =
-            `⚠️ Через 2 дня: ${payment.emoji} ${payment.name} — ` +
-            `${Number(payment.amount).toLocaleString("ru-RU")} ₽`;
-
-        notice.appendChild(warning);
+        tabs.appendChild(button);
     });
 
-    if (!recurringPayments.length) {
+    list.appendChild(tabs);
+
+    const sortedPayments = recurringPayments
+        .slice()
+        .sort((a, b) =>
+            String(a.nextDate).localeCompare(String(b.nextDate))
+        );
+
+    const visiblePayments = sortedPayments.filter(payment => {
+        if (currentRecurringFilter === "all") return true;
+        return payment.nextDate >= today;
+    });
+
+    sortedPayments.forEach(payment => {
+        if (!payment.nextDate) return;
+
+        const difference = Math.round(
+            (parseLocalDate(payment.nextDate) -
+             parseLocalDate(today)) / 86400000
+        );
+
+        if (difference >= 0 && difference <= 2 && notice) {
+            const warning = document.createElement("div");
+            warning.className = "recurring-notice";
+            warning.textContent =
+                `Скоро платёж: ${payment.emoji} ${payment.name} — ` +
+                formatMoney(payment.amount);
+
+            notice.appendChild(warning);
+        }
+    });
+
+    if (!visiblePayments.length) {
         const empty = document.createElement("p");
         empty.className = "category-empty";
-        empty.textContent =
-            "Регулярных платежей пока нет. Добавь первый платёж.";
+        empty.textContent = recurringPayments.length
+            ? "Предстоящих платежей пока нет"
+            : "Регулярных платежей пока нет. Добавь первый платёж.";
 
         list.appendChild(empty);
         return;
     }
 
-    recurringPayments
-        .slice()
-        .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
-        .forEach(payment => {
-            const card = document.createElement("div");
-            card.className = "recurring-card";
+    visiblePayments.forEach(payment => {
+        const card = document.createElement("div");
+        card.className = "recurring-card";
 
-            const category = categories.find(
-                item => item.id === payment.categoryId
-            );
+        const info = document.createElement("div");
+        info.className = "recurring-info";
 
-            const account = accounts.find(
-                item => String(item.id) === String(payment.accountId)
-            );
+        const title = document.createElement("strong");
+        title.textContent = payment.name;
 
-            const frequencyNames = {
-                daily: "Каждый день",
-                weekly: "Каждую неделю",
-                monthly: "Каждый месяц",
-                yearly: "Каждый год"
-            };
+        const date = document.createElement("small");
+        date.textContent = formatDate(payment.nextDate);
 
-            const info = document.createElement("div");
-            info.className = "recurring-info";
+        const frequency = document.createElement("small");
+        frequency.textContent =
+            frequencyNames[payment.frequency] || "Регулярный платёж";
 
-            const title = document.createElement("strong");
-            title.textContent = `${payment.emoji} ${payment.name}`;
+        info.append(title, date, frequency);
 
-            const details = document.createElement("small");
-            details.textContent =
-                `${category?.name || "Категория удалена"} · ` +
-                `${account?.name || "Счёт удалён"} · ` +
-                `${frequencyNames[payment.frequency] || "Период не указан"}`;
+        const amount = document.createElement("strong");
+        amount.className = payment.type === "income"
+            ? "operation-income"
+            : "operation-expense";
 
-            const date = document.createElement("small");
-            date.textContent = `Следующая дата: ${payment.nextDate}`;
+        amount.textContent =
+            `${payment.type === "income" ? "+" : "−"}` +
+            formatMoney(payment.amount);
 
-            info.append(title, details, date);
+        const actions = document.createElement("div");
+        actions.className = "recurring-actions";
 
-            const amount = document.createElement("strong");
-            amount.className = payment.type === "income"
-                ? "operation-income"
-                : "operation-expense";
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "✎";
+        editButton.dataset.recurringAction = "edit";
+        editButton.dataset.id = payment.id;
+        editButton.title = "Редактировать";
 
-            amount.textContent =
-                `${payment.type === "income" ? "+" : "−"}` +
-                `${Number(payment.amount).toLocaleString("ru-RU")} ₽`;
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "×";
+        deleteButton.dataset.recurringAction = "delete";
+        deleteButton.dataset.id = payment.id;
+        deleteButton.title = "Удалить";
 
-            const actions = document.createElement("div");
-            actions.className = "recurring-actions";
-
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.textContent = "✎";
-            editButton.dataset.recurringAction = "edit";
-            editButton.dataset.id = payment.id;
-
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.textContent = "×";
-            deleteButton.dataset.recurringAction = "delete";
-            deleteButton.dataset.id = payment.id;
-
-            actions.append(editButton, deleteButton);
-            card.append(info, amount, actions);
-            list.appendChild(card);
-        });
+        actions.append(editButton, deleteButton);
+        card.append(info, amount, actions);
+        list.appendChild(card);
+    });
 }
 
 // Выбор иконки
@@ -796,7 +868,8 @@ categoryList?.addEventListener("click", event => {
 function renderFinanceAnalytics() {
     const summary = document.getElementById("financeAnalyticsSummary");
     const chart = document.getElementById("financeAnalyticsChart");
-    const categoryBlock = document.getElementById("financeAnalyticsCategories");
+    const categoryBlock =
+        document.getElementById("financeAnalyticsCategories");
 
     if (!summary || !chart || !categoryBlock) return;
 
@@ -804,10 +877,25 @@ function renderFinanceAnalytics() {
     chart.innerHTML = "";
     categoryBlock.innerHTML = "";
 
+    const formatMoney = value =>
+        `${Math.round(value).toLocaleString("ru-RU")} ₽`;
+
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+
+    const currentMonthTransactions = transactions.filter(item => {
+        const date = new Date(item.date);
+
+        return !Number.isNaN(date.getTime()) &&
+            date.getFullYear() === currentYear &&
+            date.getMonth() === currentMonth;
+    });
+
     let income = 0;
     let expense = 0;
 
-    transactions.forEach(item => {
+    currentMonthTransactions.forEach(item => {
         const amount = Number(item.amount) || 0;
 
         if (item.type === "income") income += amount;
@@ -816,37 +904,79 @@ function renderFinanceAnalytics() {
 
     const balance = income - expense;
 
-    const cards = [
-        { title: "Доходы", value: income, color: "#A5C9AD" },
-        { title: "Расходы", value: expense, color: "#D49B9B" },
-        { title: "Разница", value: balance, color: "#8DB8D8" }
-    ];
+    const summaryHeader = document.createElement("div");
+    summaryHeader.className = "analytics-period";
 
-    cards.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "analytics-summary-card";
+    const periodLabel = document.createElement("span");
+    periodLabel.textContent = "ФИНАНСОВАЯ АНАЛИТИКА";
 
-        const title = document.createElement("small");
-        title.textContent = item.title;
-
-        const value = document.createElement("strong");
-        value.textContent =
-            `${item.value.toLocaleString("ru-RU")} ₽`;
-        value.style.color = item.color;
-
-        card.append(title, value);
-        summary.appendChild(card);
+    const period = document.createElement("strong");
+    period.textContent = now.toLocaleDateString("ru-RU", {
+        month: "long",
+        year: "numeric"
     });
 
-    // Доходы и расходы за последние 6 месяцев
+    summaryHeader.append(periodLabel, period);
+    summary.appendChild(summaryHeader);
+
+    const balanceCard = document.createElement("div");
+    balanceCard.className = "analytics-balance-card";
+
+    const balanceLabel = document.createElement("small");
+    balanceLabel.textContent = "ОБЩИЙ ИТОГ ЗА ПЕРИОД";
+
+    const balanceValue = document.createElement("strong");
+    balanceValue.textContent = formatMoney(balance);
+    balanceValue.className = balance >= 0
+        ? "analytics-positive"
+        : "analytics-negative";
+
+    balanceCard.append(balanceLabel, balanceValue);
+    summary.appendChild(balanceCard);
+
+    const stats = document.createElement("div");
+    stats.className = "analytics-stats";
+
+    [
+        {
+            title: "Доходы",
+            value: income,
+            sign: "+",
+            className: "analytics-positive"
+        },
+        {
+            title: "Расходы",
+            value: expense,
+            sign: "−",
+            className: "analytics-negative"
+        }
+    ].forEach(item => {
+        const card = document.createElement("div");
+        card.className = "analytics-stat-card";
+
+        const label = document.createElement("small");
+        label.textContent = item.title;
+
+        const value = document.createElement("strong");
+        value.className = item.className;
+        value.textContent = item.sign + formatMoney(item.value);
+
+        card.append(label, value);
+        stats.appendChild(card);
+    });
+
+    summary.appendChild(stats);
+
+    // ДИНАМИКА ЗА ПОСЛЕДНИЕ 6 МЕСЯЦЕВ
+
+    const chartTitle = document.createElement("h3");
+    chartTitle.textContent = "Динамика финансов";
+    chart.appendChild(chartTitle);
 
     const months = [];
 
     for (let i = 5; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(1);
-        date.setHours(0, 0, 0, 0);
-        date.setMonth(date.getMonth() - i);
+        const date = new Date(currentYear, currentMonth - i, 1);
 
         months.push({
             year: date.getFullYear(),
@@ -861,11 +991,12 @@ function renderFinanceAnalytics() {
 
     transactions.forEach(item => {
         const date = new Date(item.date);
+
         if (Number.isNaN(date.getTime())) return;
 
-        const month = months.find(item =>
-            item.year === date.getFullYear() &&
-            item.month === date.getMonth()
+        const month = months.find(value =>
+            value.year === date.getFullYear() &&
+            value.month === date.getMonth()
         );
 
         if (!month) return;
@@ -881,44 +1012,54 @@ function renderFinanceAnalytics() {
         ...months.flatMap(item => [item.income, item.expense])
     );
 
-    const chartTitle = document.createElement("h3");
-    chartTitle.textContent = "Доходы и расходы по месяцам";
-    chart.appendChild(chartTitle);
+    const chartLegend = document.createElement("div");
+    chartLegend.className = "analytics-legend";
+    chartLegend.innerHTML = `
+        <span><i class="legend-income"></i> Доходы</span>
+        <span><i class="legend-expense"></i> Расходы</span>
+    `;
+    chart.appendChild(chartLegend);
 
     months.forEach(month => {
         const row = document.createElement("div");
         row.className = "analytics-month";
 
-        const label = document.createElement("strong");
+        const label = document.createElement("span");
+        label.className = "analytics-month-label";
         label.textContent = month.label;
 
         const bars = document.createElement("div");
         bars.className = "analytics-bars";
 
         [
-            { value: month.income, color: "#A5C9AD" },
-            { value: month.expense, color: "#D49B9B" }
+            { value: month.income, className: "analytics-income-bar" },
+            { value: month.expense, className: "analytics-expense-bar" }
         ].forEach(item => {
+            const track = document.createElement("div");
+            track.className = "analytics-bar-track";
+
             const bar = document.createElement("div");
-            bar.className = "analytics-bar";
-            bar.style.width = `${item.value / maxValue * 100}%`;
-            bar.style.background = item.color;
-            bars.appendChild(bar);
+            bar.className = item.className;
+            bar.style.width =
+                `${item.value / maxValue * 100}%`;
+
+            track.appendChild(bar);
+            bars.appendChild(track);
         });
 
-        const values = document.createElement("small");
-        values.textContent =
-            `+${month.income.toLocaleString("ru-RU")} ₽ / −${month.expense.toLocaleString("ru-RU")} ₽`;
-
-        row.append(label, bars, values);
+        row.append(label, bars);
         chart.appendChild(row);
     });
 
-    // Расходы по категориям
+    // РАСХОДЫ ПО КАТЕГОРИЯМ ЗА ТЕКУЩИЙ МЕСЯЦ
 
-    const categoryTotals = {};
+    const categoryTitle = document.createElement("h3");
+    categoryTitle.textContent = "Расходы по категориям";
+    categoryBlock.appendChild(categoryTitle);
 
-    transactions
+    const totals = {};
+
+    currentMonthTransactions
         .filter(item => item.type === "expense")
         .forEach(item => {
             const category = categories.find(
@@ -926,46 +1067,44 @@ function renderFinanceAnalytics() {
             );
 
             const name = category?.name || item.category || "Другое";
-            const emoji = category?.emoji || "📦";
 
-            if (!categoryTotals[name]) {
-                categoryTotals[name] = {
+            if (!totals[name]) {
+                totals[name] = {
                     name,
-                    emoji,
+                    emoji: category?.emoji || "📦",
                     color: category?.color || "#8DB8D8",
                     amount: 0
                 };
             }
 
-            categoryTotals[name].amount += Number(item.amount) || 0;
+            totals[name].amount += Number(item.amount) || 0;
         });
 
-    const categoryTitle = document.createElement("h3");
-    categoryTitle.textContent = "Расходы по категориям";
-    categoryBlock.appendChild(categoryTitle);
-
-    const sortedCategories = Object.values(categoryTotals)
+    const sorted = Object.values(totals)
         .sort((a, b) => b.amount - a.amount);
 
-    if (!sortedCategories.length) {
+    if (!sorted.length) {
         const empty = document.createElement("p");
-        empty.textContent = "Пока нет расходов для анализа";
+        empty.className = "category-empty";
+        empty.textContent =
+            "В этом месяце пока нет расходов для анализа";
+
         categoryBlock.appendChild(empty);
         return;
     }
 
-    sortedCategories.forEach(item => {
+    sorted.forEach(item => {
         const row = document.createElement("div");
         row.className = "analytics-category";
 
         const info = document.createElement("div");
+        info.className = "analytics-category-info";
 
         const name = document.createElement("strong");
         name.textContent = `${item.emoji} ${item.name}`;
 
-        const amount = document.createElement("small");
-        amount.textContent =
-            `${item.amount.toLocaleString("ru-RU")} ₽`;
+        const amount = document.createElement("span");
+        amount.textContent = formatMoney(item.amount);
 
         info.append(name, amount);
 
@@ -974,7 +1113,8 @@ function renderFinanceAnalytics() {
 
         const fill = document.createElement("div");
         fill.className = "analytics-category-fill";
-        fill.style.width = `${item.amount / expense * 100}%`;
+        fill.style.width =
+            `${expense > 0 ? item.amount / expense * 100 : 0}%`;
         fill.style.background = item.color;
 
         track.appendChild(fill);

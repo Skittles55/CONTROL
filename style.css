@@ -1578,3 +1578,333 @@ button {
         margin-left: auto;
     }
 }
+
+/* ==============================
+   CONTROL — FINANCIAL ANALYTICS
+============================== */
+
+#financeAnalyticsSummary {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.analytics-period {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 10px 0;
+}
+
+.analytics-period span,
+.analytics-balance-card small {
+    color: #858b96;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.analytics-period strong {
+    color: #e8e9ec;
+    font-size: 17px;
+    font-weight: 500;
+    text-transform: capitalize;
+}
+
+.analytics-balance-card {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 23px;
+    background: linear-gradient(145deg, #292c32, #191b20);
+    border: 1px solid #393c43;
+    border-radius: 20px;
+}
+
+.analytics-balance-card > strong {
+    font-size: 32px;
+    font-weight: 500;
+}
+
+.analytics-positive {
+    color: #a5c9ad !important;
+}
+
+.analytics-negative {
+    color: #d49b9b !important;
+}
+
+.analytics-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.analytics-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 17px;
+    background: #1b1d22;
+    border: 1px solid #30343b;
+    border-radius: 15px;
+}
+
+.analytics-stat-card small {
+    color: #858b96;
+    font-size: 12px;
+}
+
+.analytics-stat-card strong {
+    font-size: 17px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+#financeAnalyticsChart,
+#financeAnalyticsCategories {
+    margin-top: 25px;
+}
+
+#financeAnalyticsChart h3,
+#financeAnalyticsCategories h3 {
+    margin: 0 0 18px;
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.analytics-legend {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.analytics-legend span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #9297a1;
+    font-size: 11px;
+}
+
+.analytics-legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.legend-income {
+    background: #a5c9ad;
+}
+
+.legend-expense {
+    background: #d49b9b;
+}
+
+.analytics-month {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.analytics-month-label {
+    width: 38px;
+    color: #9297a1;
+    font-size: 12px;
+    text-transform: capitalize;
+}
+
+.analytics-bars {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.analytics-bar-track {
+    height: 7px;
+    overflow: hidden;
+    background: #292c32;
+    border-radius: 10px;
+}
+
+.analytics-income-bar,
+.analytics-expense-bar {
+    height: 100%;
+    min-width: 0;
+    border-radius: 10px;
+}
+
+.analytics-income-bar {
+    background: #a5c9ad;
+}
+
+.analytics-expense-bar {
+    background: #d49b9b;
+}
+
+.analytics-category {
+    margin-bottom: 18px;
+}
+
+.analytics-category-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.analytics-category-info strong {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.analytics-category-info span {
+    color: #dfe1e5;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.analytics-category-track {
+    height: 6px;
+    overflow: hidden;
+    background: #292c32;
+    border-radius: 10px;
+}
+
+.analytics-category-fill {
+    height: 100%;
+    border-radius: 10px;
+}
+
+
+/* ==============================
+   CONTROL — RECURRING PAYMENTS
+============================== */
+
+#financeRecurringList {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.recurring-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 23px;
+    margin-bottom: 8px;
+    background: linear-gradient(145deg, #292c32, #191b20);
+    border: 1px solid #393c43;
+    border-radius: 20px;
+}
+
+.recurring-summary small {
+    color: #9297a1;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.recurring-summary strong {
+    font-size: 32px;
+    font-weight: 500;
+}
+
+.recurring-summary span {
+    color: #858b96;
+    font-size: 12px;
+}
+
+.recurring-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    padding: 5px;
+    margin-bottom: 8px;
+    background: #17191e;
+    border: 1px solid #2d3037;
+    border-radius: 14px;
+}
+
+.recurring-tabs button {
+    min-height: 42px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #858b96;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.recurring-tabs button.active {
+    background: #30343c;
+    color: #fff;
+}
+
+.recurring-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: #1b1d22;
+    border: 1px solid #30343b;
+    border-radius: 15px;
+}
+
+.recurring-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.recurring-info strong {
+    color: #f0f1f3;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.recurring-info small {
+    font-size: 11px;
+}
+
+.recurring-actions {
+    flex-shrink: 0;
+}
+
+#addRecurring {
+    width: 100%;
+    min-height: 53px;
+    margin-top: 15px;
+    border: 1px solid #555d68;
+    border-radius: 14px;
+    background: #e5e7e5;
+    color: #17191c;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#addRecurring:active {
+    transform: scale(0.98);
+}
+
+@media (max-width: 380px) {
+    .analytics-balance-card > strong,
+    .recurring-summary strong {
+        font-size: 27px;
+    }
+
+    .analytics-stat-card {
+        padding: 13px;
+    }
+
+    .analytics-stat-card strong {
+        font-size: 14px;
+    }
+
+    .recurring-card {
+        padding: 12px;
+        gap: 8px;
+    }
+}
