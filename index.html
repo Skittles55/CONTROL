@@ -380,6 +380,65 @@
         + Создать накопление
     </button>
 
+
+<!-- СИМУЛЯТОР НАКОПЛЕНИЙ -->
+<section class="savings-simulator" id="savingsSimulator">
+
+    <div class="simulator-heading">
+        <span class="simulator-label">ФИНАНСОВОЕ ПЛАНИРОВАНИЕ</span>
+        <h2>Что будет, если откладывать деньги каждый месяц?</h2>
+        <p>Построй сценарий будущих накоплений</p>
+    </div>
+
+    <div class="simulator-field">
+        <label for="simulatorMonthlyAmount">ЕЖЕМЕСЯЧНОЕ ПОПОЛНЕНИЕ</label>
+        <div class="simulator-input-wrap">
+            <input
+                type="number"
+                id="simulatorMonthlyAmount"
+                min="0"
+                step="500"
+                value="15000"
+            >
+            <span>₽</span>
+        </div>
+    </div>
+
+    <div class="simulator-field">
+        <label>НА КАКОЙ СРОК СТРОИМ ПРОГНОЗ?</label>
+
+        <div class="simulator-periods">
+            <button type="button" data-simulator-years="1">1 год</button>
+            <button type="button" data-simulator-years="3" class="active">3 года</button>
+            <button type="button" data-simulator-years="5">5 лет</button>
+            <button type="button" data-simulator-years="10">10 лет</button>
+        </div>
+    </div>
+
+    <div class="simulator-result">
+        <span>ПРОГНОЗИРУЕМЫЙ КАПИТАЛ</span>
+        <small id="simulatorPeriodLabel">3 ГОДА</small>
+        <h2 id="simulatorResult">540 000 ₽</h2>
+        <p id="simulatorDescription">
+            При пополнении 15 000 ₽ ежемесячно, без доходности
+        </p>
+    </div>
+
+    <div class="simulator-details">
+        <div>
+            <span>Твои пополнения</span>
+            <strong id="simulatorDeposits">540 000 ₽</strong>
+        </div>
+        <div>
+            <span>Уже накоплено</span>
+            <strong id="simulatorInitial">0 ₽</strong>
+        </div>
+    </div>
+
+</section>
+<!-- КОНЕЦ СИМУЛЯТОРА -->
+
+
     <!-- ОКНО СОЗДАНИЯ И РЕДАКТИРОВАНИЯ -->
     <div class="modal" id="savingsModal" hidden>
         <div class="modal-content">
