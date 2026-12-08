@@ -1128,6 +1128,344 @@ function renderFinanceAnalytics() {
 // НАВИГАЦИЯ
 // ==============================
 
+
+// ==============================
+// КАЛЕНДАРЬ — ЛОКАЛЬНЫЕ ДАННЫЕ
+// ==============================
+
+let calendarEvents = loadStorage("controlCalendarEvents", []);
+let calendarSelectedDate = getLocalDateString();
+let calendarCurrentMonth = (() => {
+    const date = new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+})();
+let editingCalendarEventId = null;
+
+const calendarPage = document.getElementById("calendarPage");
+const calendarGrid = document.getElementById("calendarGrid");
+const calendarMonthLabel = document.getElementById("calendarMonthLabel");
+const calendarSelectedDateLabel = document.getElementById("calendarSelectedDate");
+const calendarEventsList = document.getElementById("calendarEvents");
+
+const calendarEventModal = document.getElementById("calendarEventModal");
+const calendarEventTitle = document.getElementById("calendarEventTitle");
+const calendarEventDate = document.getElementById("calendarEventDate");
+const calendarEventTime = document.getElementById("calendarEventTime");
+const calendarEventDescription = document.getElementById("calendarEventDescription");
+
+function saveCalendarEvents() {
+    saveStorage("controlCalendarEvents", calendarEvents);
+}
+
+function formatCalendarDate(dateString) {
+    if (!dateString) return "";
+
+    const date = parseLocalDate(dateString);
+
+    return date.toLocaleDateString("ru-RU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+}
+
+function renderCalendar() {
+    if (!calendarGrid || !calendarMonthLabel) return;
+
+    calendarGrid.innerHTML = "";
+
+    calendarMonthLabel.textContent =
+        calendarCurrentMonth.toLocaleDateString("ru-RU", {
+            month: "long",
+            year: "numeric"
+        });
+
+    const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+    weekdays.forEach(day => {
+        const element = document.createElement("div");
+        element.className = "calendar-weekday";
+        element.textContent = day;
+        calendarGrid.appendChild(element);
+    });
+
+    const year = calendarCurrentMonth.getFullYear();
+    const month = calendarCurrentMonth.getMonth();
+
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    // Понедельник — первый день недели
+    const startOffset = (firstDay.getDay() + 6) % 7;
+
+    for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "calendar-day-empty";
+        calendarGrid.appendChild(empty);
+    }
+
+    const today = getLocalDateString();
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateString =
+            `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+        const hasEvents = calendarEvents.some(
+            event => event.date === dateString
+        );
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-day";
+        button.textContent = day;
+        button.dataset.date = dateString;
+
+        if (dateString === today) {
+            button.classList.add("today");
+        }
+
+        if (dateString === calendarSelectedDate) {
+            button.classList.add("selected");
+        }
+
+        if (hasEvents) {
+            button.classList.add("has-events");
+        }
+
+        button.addEventListener("click", () => {
+            calendarSelectedDate = dateString;
+            renderCalendar();
+            renderCalendarEvents();
+        });
+
+        calendarGrid.appendChild(button);
+    }
+
+    renderCalendarEvents();
+}
+
+function renderCalendarEvents() {
+    if (!calendarEventsList) return;
+
+    if (calendarSelectedDateLabel) {
+        calendarSelectedDateLabel.textContent =
+            formatCalendarDate(calendarSelectedDate);
+    }
+
+    calendarEventsList.innerHTML = "";
+
+    const selectedEvents = calendarEvents
+        .filter(event => event.date === calendarSelectedDate)
+        .slice()
+        .sort((a, b) => {
+            return String(a.time || "23:59")
+                .localeCompare(String(b.time || "23:59"));
+        });
+
+    if (!selectedEvents.length) {
+        const empty = document.createElement("p");
+        empty.className = "calendar-empty";
+        empty.textContent = "На этот день событий пока нет";
+        calendarEventsList.appendChild(empty);
+        return;
+    }
+
+    selectedEvents.forEach(event => {
+        const card = document.createElement("div");
+        card.className = "calendar-event-card";
+
+        const info = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = event.title;
+
+        const time = document.createElement("div");
+        time.className = "calendar-event-time";
+        time.textContent = event.time || "Время не указано";
+
+        info.append(title, time);
+
+        if (event.description) {
+            const description = document.createElement("p");
+            description.textContent = event.description;
+            info.appendChild(description);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "calendar-event-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "✎";
+        editButton.title = "Редактировать";
+        editButton.dataset.calendarAction = "edit";
+        editButton.dataset.id = event.id;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "×";
+        deleteButton.title = "Удалить";
+        deleteButton.dataset.calendarAction = "delete";
+        deleteButton.dataset.id = event.id;
+
+        actions.append(editButton, deleteButton);
+        card.append(info, actions);
+
+        calendarEventsList.appendChild(card);
+    });
+}
+
+function openCalendarEventModal(event = null) {
+    if (!calendarEventModal) return;
+
+    editingCalendarEventId = event?.id || null;
+
+    calendarEventTitle.value = event?.title || "";
+    calendarEventDate.value =
+        event?.date || calendarSelectedDate;
+    calendarEventTime.value = event?.time || "";
+    calendarEventDescription.value = event?.description || "";
+
+    calendarEventModal.hidden = false;
+}
+
+function closeCalendarEventModal() {
+    if (!calendarEventModal) return;
+
+    calendarEventModal.hidden = true;
+    editingCalendarEventId = null;
+}
+
+function changeCalendarMonth(offset) {
+    calendarCurrentMonth = new Date(
+        calendarCurrentMonth.getFullYear(),
+        calendarCurrentMonth.getMonth() + offset,
+        1
+    );
+
+    renderCalendar();
+}
+
+// Кнопка «Сегодня»
+document.getElementById("calendarToday")?.addEventListener("click", () => {
+    const today = new Date();
+
+    calendarSelectedDate = getLocalDateString();
+    calendarCurrentMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+    );
+
+    renderCalendar();
+});
+
+// Переключение месяцев
+document.getElementById("calendarPrevMonth")?.addEventListener("click", () => {
+    changeCalendarMonth(-1);
+});
+
+document.getElementById("calendarNextMonth")?.addEventListener("click", () => {
+    changeCalendarMonth(1);
+});
+
+// Добавление события
+document.getElementById("addCalendarEvent")?.addEventListener("click", () => {
+    openCalendarEventModal();
+});
+
+// Закрытие окна
+document.getElementById("closeCalendarModal")?.addEventListener("click", () => {
+    closeCalendarEventModal();
+});
+
+// Сохранение события
+document.getElementById("saveCalendarEvent")?.addEventListener("click", () => {
+    const title = calendarEventTitle.value.trim();
+    const date = calendarEventDate.value;
+    const time = calendarEventTime.value;
+    const description = calendarEventDescription.value.trim();
+
+    if (!title) {
+        alert("Введи название события");
+        return;
+    }
+
+    if (!date) {
+        alert("Выбери дату события");
+        return;
+    }
+
+    if (editingCalendarEventId) {
+        const event = calendarEvents.find(
+            item => item.id === editingCalendarEventId
+        );
+
+        if (!event) return;
+
+        event.title = title;
+        event.date = date;
+        event.time = time;
+        event.description = description;
+    } else {
+        calendarEvents.push({
+            id: `calendar-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            title,
+            date,
+            time,
+            description,
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    calendarSelectedDate = date;
+
+    const selected = parseLocalDate(date);
+    calendarCurrentMonth = new Date(
+        selected.getFullYear(),
+        selected.getMonth(),
+        1
+    );
+
+    saveCalendarEvents();
+    closeCalendarEventModal();
+
+    renderCalendar();
+});
+
+// Редактирование и удаление событий
+calendarEventsList?.addEventListener("click", event => {
+    const button = event.target.closest("[data-calendar-action]");
+    if (!button) return;
+
+    const calendarEvent = calendarEvents.find(
+        item => item.id === button.dataset.id
+    );
+
+    if (!calendarEvent) return;
+
+    if (button.dataset.calendarAction === "edit") {
+        openCalendarEventModal(calendarEvent);
+    }
+
+    if (button.dataset.calendarAction === "delete") {
+        if (!confirm(`Удалить событие «${calendarEvent.title}»?`)) {
+            return;
+        }
+
+        calendarEvents = calendarEvents.filter(
+            item => item.id !== calendarEvent.id
+        );
+
+        saveCalendarEvents();
+        renderCalendar();
+    }
+});
+
+// Начальная отрисовка
+renderCalendar();
+
+
 const homePage = document.getElementById("homePage");
 const contentPage = document.getElementById("contentPage");
 const pageTitle = document.getElementById("pageTitle");
@@ -1144,6 +1482,7 @@ const pageNames = {
     settings: "Настройки"
 };
 
+
 function openPage(page) {
     if (!pageNames[page]) return;
 
@@ -1158,8 +1497,17 @@ function openPage(page) {
 
     financePage.hidden = page !== "finance";
 
+    if (calendarPage) {
+        calendarPage.hidden = page !== "calendar";
+    }
+
     if (page === "finance") {
         showFinanceMenu();
+
+    } else if (page === "calendar") {
+        pageTitle.textContent = "Календарь";
+        renderCalendar();
+
     } else {
         const placeholder = document.createElement("p");
         placeholder.id = "pagePlaceholder";
@@ -1172,6 +1520,7 @@ function openPage(page) {
 
     window.scrollTo(0, 0);
 }
+
 
 
 function showFinanceMenu() {

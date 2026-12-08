@@ -626,6 +626,72 @@
 </div>
 <!-- КОНЕЦ financePage -->
 
+
+            <section id="calendarPage" class="calendar-page" hidden>
+                <div class="calendar-topbar">
+                    <div>
+                        <span class="calendar-eyebrow">CONTROL / PLANNER</span>
+                        <h3>Твой календарь</h3>
+                    </div>
+                    <button type="button" id="calendarToday" class="calendar-today">Сегодня</button>
+                </div>
+
+                <div class="calendar-month-card">
+                    <div class="calendar-month-header">
+                        <button type="button" id="calendarPrevMonth" class="calendar-month-arrow" aria-label="Предыдущий месяц">‹</button>
+                        <strong id="calendarMonthLabel"></strong>
+                        <button type="button" id="calendarNextMonth" class="calendar-month-arrow" aria-label="Следующий месяц">›</button>
+                    </div>
+                    <div class="calendar-weekdays">
+                        <span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span>
+                    </div>
+                    <div id="calendarGrid" class="calendar-grid"></div>
+                </div>
+
+                <div class="calendar-day-heading">
+                    <div>
+                        <span class="calendar-eyebrow">ПЛАН НА ДЕНЬ</span>
+                        <h3 id="calendarSelectedDate"></h3>
+                    </div>
+                    <button type="button" id="addCalendarEvent" class="calendar-add-button">
+                        <span>＋</span> Добавить
+                    </button>
+                </div>
+
+                <div id="calendarEvents" class="calendar-events"></div>
+            </section>
+
+            <div id="calendarEventModal" class="modal" hidden>
+                <div class="modal-content calendar-modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <span class="modal-eyebrow">CONTROL / CALENDAR</span>
+                            <h3 id="calendarModalTitle">Новое событие</h3>
+                        </div>
+                        <button type="button" id="closeCalendarModal" class="calendar-modal-close">✕</button>
+                    </div>
+
+                    <label for="calendarEventTitle">НАЗВАНИЕ</label>
+                    <input id="calendarEventTitle" class="calendar-form-input" type="text" maxlength="80" placeholder="Например, встреча">
+
+                    <div class="calendar-form-row">
+                        <div>
+                            <label for="calendarEventDate">ДАТА</label>
+                            <input id="calendarEventDate" class="calendar-form-input" type="date">
+                        </div>
+                        <div>
+                            <label for="calendarEventTime">ВРЕМЯ</label>
+                            <input id="calendarEventTime" class="calendar-form-input" type="time">
+                        </div>
+                    </div>
+
+                    <label for="calendarEventDescription">ОПИСАНИЕ</label>
+                    <textarea id="calendarEventDescription" class="calendar-form-input calendar-description-input" rows="3" maxlength="500" placeholder="Дополнительная информация (необязательно)"></textarea>
+
+                    <button type="button" id="saveCalendarEvent" class="calendar-save-button">Сохранить событие</button>
+                </div>
+            </div>
+
             <div id="transactionModal" class="modal" hidden>
                 <div class="modal-content">
 
