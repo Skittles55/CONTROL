@@ -1124,29 +1124,22 @@ function renderFinanceAnalytics() {
 }
 
 
-// ==============================
-// НАВИГАЦИЯ
-// ==============================
-
 
 // ==============================
-// КАЛЕНДАРЬ — ЛОКАЛЬНЫЕ ДАННЫЕ
+// КАЛЕНДАРЬ — ЛОКАЛЬНЫЕ СОБЫТИЯ
 // ==============================
 
 let calendarEvents = loadStorage("controlCalendarEvents", []);
+if (!Array.isArray(calendarEvents)) calendarEvents = [];
+
+let calendarViewDate = new Date();
 let calendarSelectedDate = getLocalDateString();
-let calendarCurrentMonth = (() => {
-    const date = new Date();
-    return new Date(date.getFullYear(), date.getMonth(), 1);
-})();
 let editingCalendarEventId = null;
 
-const calendarPage = document.getElementById("calendarPage");
 const calendarGrid = document.getElementById("calendarGrid");
 const calendarMonthLabel = document.getElementById("calendarMonthLabel");
 const calendarSelectedDateLabel = document.getElementById("calendarSelectedDate");
 const calendarEventsList = document.getElementById("calendarEvents");
-
 const calendarEventModal = document.getElementById("calendarEventModal");
 const calendarEventTitle = document.getElementById("calendarEventTitle");
 const calendarEventDate = document.getElementById("calendarEventDate");
@@ -1157,83 +1150,53 @@ function saveCalendarEvents() {
     saveStorage("controlCalendarEvents", calendarEvents);
 }
 
-function formatCalendarDate(dateString) {
-    if (!dateString) return "";
-
+function formatCalendarDate(dateString, options = {}) {
     const date = parseLocalDate(dateString);
-
     return date.toLocaleDateString("ru-RU", {
         day: "numeric",
         month: "long",
-        year: "numeric"
+        ...options
     });
 }
 
 function renderCalendar() {
     if (!calendarGrid || !calendarMonthLabel) return;
 
-    calendarGrid.innerHTML = "";
+    const year = calendarViewDate.getFullYear();
+    const month = calendarViewDate.getMonth();
 
-    calendarMonthLabel.textContent =
-        calendarCurrentMonth.toLocaleDateString("ru-RU", {
-            month: "long",
-            year: "numeric"
-        });
-
-    const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-
-    weekdays.forEach(day => {
-        const element = document.createElement("div");
-        element.className = "calendar-weekday";
-        element.textContent = day;
-        calendarGrid.appendChild(element);
+    calendarMonthLabel.textContent = calendarViewDate.toLocaleDateString("ru-RU", {
+        month: "long",
+        year: "numeric"
     });
 
-    const year = calendarCurrentMonth.getFullYear();
-    const month = calendarCurrentMonth.getMonth();
+    calendarGrid.innerHTML = "";
 
     const firstDay = new Date(year, month, 1);
+    const mondayOffset = (firstDay.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    // Понедельник — первый день недели
-    const startOffset = (firstDay.getDay() + 6) % 7;
-
-    for (let i = 0; i < startOffset; i++) {
-        const empty = document.createElement("div");
-        empty.className = "calendar-day-empty";
-        calendarGrid.appendChild(empty);
-    }
-
+    const totalCells = Math.ceil((mondayOffset + daysInMonth) / 7) * 7;
     const today = getLocalDateString();
 
-    for (let day = 1; day <= daysInMonth; day++) {
-        const dateString =
-            `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-
-        const hasEvents = calendarEvents.some(
-            event => event.date === dateString
-        );
+    for (let index = 0; index < totalCells; index++) {
+        const date = new Date(year, month, 1 - mondayOffset + index);
+        const dateString = getLocalDateString(date);
+        const dayEvents = calendarEvents.some(item => item.date === dateString);
 
         const button = document.createElement("button");
         button.type = "button";
         button.className = "calendar-day";
-        button.textContent = day;
-        button.dataset.date = dateString;
+        button.textContent = String(date.getDate());
 
-        if (dateString === today) {
-            button.classList.add("today");
-        }
+        if (date.getMonth() !== month) button.classList.add("outside");
+        if (dateString === today) button.classList.add("today");
+        if (dateString === calendarSelectedDate) button.classList.add("selected");
+        if (dayEvents) button.classList.add("has-events");
 
-        if (dateString === calendarSelectedDate) {
-            button.classList.add("selected");
-        }
-
-        if (hasEvents) {
-            button.classList.add("has-events");
-        }
-
+        button.setAttribute("aria-label", formatCalendarDate(dateString));
         button.addEventListener("click", () => {
             calendarSelectedDate = dateString;
+            calendarViewDate = new Date(date.getFullYear(), date.getMonth(), 1);
             renderCalendar();
             renderCalendarEvents();
         });
@@ -1245,141 +1208,130 @@ function renderCalendar() {
 }
 
 function renderCalendarEvents() {
-    if (!calendarEventsList) return;
+    if (!calendarEventsList || !calendarSelectedDateLabel) return;
 
-    if (calendarSelectedDateLabel) {
-        calendarSelectedDateLabel.textContent =
-            formatCalendarDate(calendarSelectedDate);
-    }
+    calendarSelectedDateLabel.textContent = formatCalendarDate(
+        calendarSelectedDate,
+        { weekday: "long" }
+    );
 
     calendarEventsList.innerHTML = "";
 
-    const selectedEvents = calendarEvents
-        .filter(event => event.date === calendarSelectedDate)
-        .slice()
-        .sort((a, b) => {
-            return String(a.time || "23:59")
-                .localeCompare(String(b.time || "23:59"));
-        });
+    const dayEvents = calendarEvents
+        .filter(item => item.date === calendarSelectedDate)
+        .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
 
-    if (!selectedEvents.length) {
-        const empty = document.createElement("p");
+    if (!dayEvents.length) {
+        const empty = document.createElement("div");
         empty.className = "calendar-empty";
-        empty.textContent = "На этот день событий пока нет";
+        empty.textContent = "На этот день пока ничего не запланировано. Добавь событие, чтобы не забыть о важном.";
         calendarEventsList.appendChild(empty);
         return;
     }
 
-    selectedEvents.forEach(event => {
-        const card = document.createElement("div");
+    dayEvents.forEach(item => {
+        const card = document.createElement("article");
         card.className = "calendar-event-card";
-
-        const info = document.createElement("div");
-
-        const title = document.createElement("strong");
-        title.textContent = event.title;
 
         const time = document.createElement("div");
         time.className = "calendar-event-time";
-        time.textContent = event.time || "Время не указано";
+        time.textContent = item.time || "Весь день";
 
-        info.append(title, time);
+        const main = document.createElement("div");
+        main.className = "calendar-event-main";
 
-        if (event.description) {
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+
+        main.appendChild(title);
+
+        if (item.description) {
             const description = document.createElement("p");
-            description.textContent = event.description;
-            info.appendChild(description);
+            description.textContent = item.description;
+            main.appendChild(description);
         }
 
         const actions = document.createElement("div");
         actions.className = "calendar-event-actions";
 
-        const editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.textContent = "✎";
-        editButton.title = "Редактировать";
-        editButton.dataset.calendarAction = "edit";
-        editButton.dataset.id = event.id;
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.textContent = "✎";
+        edit.title = "Редактировать";
+        edit.addEventListener("click", () => openCalendarEventModal(item));
 
-        const deleteButton = document.createElement("button");
-        deleteButton.type = "button";
-        deleteButton.textContent = "×";
-        deleteButton.title = "Удалить";
-        deleteButton.dataset.calendarAction = "delete";
-        deleteButton.dataset.id = event.id;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.title = "Удалить";
+        remove.addEventListener("click", () => {
+            if (!confirm(`Удалить событие «${item.title}»?`)) return;
+            calendarEvents = calendarEvents.filter(event => event.id !== item.id);
+            saveCalendarEvents();
+            renderCalendar();
+        });
 
-        actions.append(editButton, deleteButton);
-        card.append(info, actions);
-
+        actions.append(edit, remove);
+        card.append(time, main, actions);
         calendarEventsList.appendChild(card);
     });
 }
 
-function openCalendarEventModal(event = null) {
-    if (!calendarEventModal) return;
+function openCalendarEventModal(item = null) {
+    editingCalendarEventId = item?.id || null;
 
-    editingCalendarEventId = event?.id || null;
+    document.getElementById("calendarModalTitle").textContent = item
+        ? "Редактировать событие"
+        : "Новое событие";
 
-    calendarEventTitle.value = event?.title || "";
-    calendarEventDate.value =
-        event?.date || calendarSelectedDate;
-    calendarEventTime.value = event?.time || "";
-    calendarEventDescription.value = event?.description || "";
+    calendarEventTitle.value = item?.title || "";
+    calendarEventDate.value = item?.date || calendarSelectedDate;
+    calendarEventTime.value = item?.time || "";
+    calendarEventDescription.value = item?.description || "";
 
     calendarEventModal.hidden = false;
+    calendarEventTitle.focus();
 }
 
-function closeCalendarEventModal() {
-    if (!calendarEventModal) return;
-
-    calendarEventModal.hidden = true;
-    editingCalendarEventId = null;
-}
-
-function changeCalendarMonth(offset) {
-    calendarCurrentMonth = new Date(
-        calendarCurrentMonth.getFullYear(),
-        calendarCurrentMonth.getMonth() + offset,
-        1
-    );
-
-    renderCalendar();
-}
-
-// Кнопка «Сегодня»
-document.getElementById("calendarToday")?.addEventListener("click", () => {
-    const today = new Date();
-
-    calendarSelectedDate = getLocalDateString();
-    calendarCurrentMonth = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        1
-    );
-
-    renderCalendar();
-});
-
-// Переключение месяцев
 document.getElementById("calendarPrevMonth")?.addEventListener("click", () => {
-    changeCalendarMonth(-1);
+    calendarViewDate = new Date(
+        calendarViewDate.getFullYear(),
+        calendarViewDate.getMonth() - 1,
+        1
+    );
+    renderCalendar();
 });
 
 document.getElementById("calendarNextMonth")?.addEventListener("click", () => {
-    changeCalendarMonth(1);
+    calendarViewDate = new Date(
+        calendarViewDate.getFullYear(),
+        calendarViewDate.getMonth() + 1,
+        1
+    );
+    renderCalendar();
 });
 
-// Добавление события
+document.getElementById("calendarToday")?.addEventListener("click", () => {
+    const today = new Date();
+    calendarViewDate = new Date(today.getFullYear(), today.getMonth(), 1);
+    calendarSelectedDate = getLocalDateString(today);
+    renderCalendar();
+});
+
 document.getElementById("addCalendarEvent")?.addEventListener("click", () => {
     openCalendarEventModal();
 });
 
-// Закрытие окна
 document.getElementById("closeCalendarModal")?.addEventListener("click", () => {
-    closeCalendarEventModal();
+    calendarEventModal.hidden = true;
 });
 
-// Сохранение события
+calendarEventModal?.addEventListener("click", event => {
+    if (event.target === calendarEventModal) {
+        calendarEventModal.hidden = true;
+    }
+});
+
 document.getElementById("saveCalendarEvent")?.addEventListener("click", () => {
     const title = calendarEventTitle.value.trim();
     const date = calendarEventDate.value;
@@ -1388,6 +1340,7 @@ document.getElementById("saveCalendarEvent")?.addEventListener("click", () => {
 
     if (!title) {
         alert("Введи название события");
+        calendarEventTitle.focus();
         return;
     }
 
@@ -1397,19 +1350,17 @@ document.getElementById("saveCalendarEvent")?.addEventListener("click", () => {
     }
 
     if (editingCalendarEventId) {
-        const event = calendarEvents.find(
-            item => item.id === editingCalendarEventId
-        );
+        const item = calendarEvents.find(event => event.id === editingCalendarEventId);
+        if (!item) return;
 
-        if (!event) return;
-
-        event.title = title;
-        event.date = date;
-        event.time = time;
-        event.description = description;
+        item.title = title;
+        item.date = date;
+        item.time = time;
+        item.description = description;
+        item.updatedAt = new Date().toISOString();
     } else {
         calendarEvents.push({
-            id: `calendar-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            id: `calendar-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             title,
             date,
             time,
@@ -1419,52 +1370,199 @@ document.getElementById("saveCalendarEvent")?.addEventListener("click", () => {
     }
 
     calendarSelectedDate = date;
-
     const selected = parseLocalDate(date);
-    calendarCurrentMonth = new Date(
-        selected.getFullYear(),
-        selected.getMonth(),
-        1
-    );
+    calendarViewDate = new Date(selected.getFullYear(), selected.getMonth(), 1);
 
     saveCalendarEvents();
-    closeCalendarEventModal();
-
+    calendarEventModal.hidden = true;
     renderCalendar();
 });
 
-// Редактирование и удаление событий
-calendarEventsList?.addEventListener("click", event => {
-    const button = event.target.closest("[data-calendar-action]");
-    if (!button) return;
 
-    const calendarEvent = calendarEvents.find(
-        item => item.id === button.dataset.id
-    );
+// ==============================
+// ЗАДАЧИ — ЛОКАЛЬНОЕ ХРАНЕНИЕ
+// ==============================
 
-    if (!calendarEvent) return;
+let tasks = loadStorage("controlTasks", []);
+if (!Array.isArray(tasks)) tasks = [];
+let currentTaskFilter = "all";
+let editingTaskId = null;
 
-    if (button.dataset.calendarAction === "edit") {
-        openCalendarEventModal(calendarEvent);
+const tasksPage = document.getElementById("tasksPage");
+const tasksList = document.getElementById("tasksList");
+const taskModal = document.getElementById("taskModal");
+const taskTitleInput = document.getElementById("taskTitle");
+const taskDescriptionInput = document.getElementById("taskDescription");
+const taskDueDateInput = document.getElementById("taskDueDate");
+const taskDueTimeInput = document.getElementById("taskDueTime");
+const taskPriorityInput = document.getElementById("taskPriority");
+
+function saveTasks() {
+    saveStorage("controlTasks", tasks);
+}
+
+function formatTaskDate(dateString) {
+    if (!dateString) return "Без срока";
+    const date = new Date(`${dateString}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return "Некорректная дата";
+    const today = getLocalDateString();
+    const tomorrow = getLocalDateString(new Date(Date.now() + 86400000));
+    if (dateString === today) return "Сегодня";
+    if (dateString === tomorrow) return "Завтра";
+    return date.toLocaleDateString("ru-RU", { day:"numeric", month:"short", year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+}
+
+function renderTasks() {
+    if (!tasksList) return;
+    tasksList.innerHTML = "";
+
+    const completedCount = tasks.filter(task => task.completed).length;
+    const activeCount = tasks.length - completedCount;
+    const progress = tasks.length ? Math.round(completedCount / tasks.length * 100) : 0;
+    document.getElementById("tasksRemaining").textContent = String(activeCount);
+    document.getElementById("tasksProgressText").textContent = `${progress}%`;
+    document.getElementById("tasksProgressFill").style.width = `${progress}%`;
+    document.getElementById("tasksProgressCaption").textContent = tasks.length
+        ? `Выполнено ${completedCount} из ${tasks.length} задач`
+        : "Добавь первую задачу, чтобы начать планирование";
+
+    let visible = tasks.filter(task => {
+        if (currentTaskFilter === "active") return !task.completed;
+        if (currentTaskFilter === "completed") return task.completed;
+        return true;
+    });
+
+    visible.sort((a, b) => {
+        if (Boolean(a.completed) !== Boolean(b.completed)) return a.completed ? 1 : -1;
+        const aDate = a.dueDate || "9999-12-31";
+        const bDate = b.dueDate || "9999-12-31";
+        if (aDate !== bDate) return aDate.localeCompare(bDate);
+        const rank = { high:0, normal:1, low:2 };
+        return (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1);
+    });
+
+    if (!visible.length) {
+        const empty = document.createElement("div");
+        empty.className = "task-empty";
+        empty.textContent = currentTaskFilter === "completed"
+            ? "Здесь появятся выполненные задачи."
+            : currentTaskFilter === "active"
+                ? "Активных задач нет. Можно немного выдохнуть или добавить новую."
+                : "Пока задач нет. Нажми «Новая задача», чтобы добавить первую.";
+        tasksList.appendChild(empty);
+        return;
     }
 
-    if (button.dataset.calendarAction === "delete") {
-        if (!confirm(`Удалить событие «${calendarEvent.title}»?`)) {
-            return;
+    const priorityNames = { high:"Высокий", normal:"Обычный", low:"Низкий" };
+    visible.forEach(task => {
+        const card = document.createElement("article");
+        card.className = `task-card${task.completed ? " completed" : ""}`;
+
+        const check = document.createElement("button");
+        check.type = "button";
+        check.className = "task-check";
+        check.textContent = task.completed ? "✓" : "";
+        check.title = task.completed ? "Вернуть в активные" : "Отметить выполненной";
+        check.addEventListener("click", () => {
+            task.completed = !task.completed;
+            task.completedAt = task.completed ? new Date().toISOString() : null;
+            saveTasks();
+            renderTasks();
+        });
+
+        const main = document.createElement("div");
+        main.className = "task-main";
+        const titleRow = document.createElement("div");
+        titleRow.className = "task-title-row";
+        const title = document.createElement("strong");
+        title.className = "task-title";
+        title.textContent = task.title;
+        const priority = document.createElement("span");
+        priority.className = `task-priority ${task.priority || "normal"}`;
+        priority.textContent = priorityNames[task.priority] || "Обычный";
+        titleRow.append(title, priority);
+
+        const meta = document.createElement("div");
+        meta.className = "task-meta";
+        const due = document.createElement("span");
+        due.textContent = `◷ ${formatTaskDate(task.dueDate)}${task.dueTime ? ` · ${task.dueTime}` : ""}`;
+        meta.appendChild(due);
+        main.append(titleRow, meta);
+        if (task.description) {
+            const description = document.createElement("p");
+            description.className = "task-description";
+            description.textContent = task.description;
+            main.appendChild(description);
         }
 
-        calendarEvents = calendarEvents.filter(
-            item => item.id !== calendarEvent.id
-        );
+        const actions = document.createElement("div");
+        actions.className = "task-actions";
+        const edit = document.createElement("button");
+        edit.type = "button"; edit.textContent = "✎"; edit.title = "Редактировать";
+        edit.addEventListener("click", () => openTaskModal(task));
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.textContent = "×"; remove.title = "Удалить";
+        remove.addEventListener("click", () => {
+            if (!confirm(`Удалить задачу «${task.title}»?`)) return;
+            tasks = tasks.filter(item => item.id !== task.id);
+            saveTasks();
+            renderTasks();
+        });
+        actions.append(edit, remove);
+        card.append(check, main, actions);
+        tasksList.appendChild(card);
+    });
+}
 
-        saveCalendarEvents();
-        renderCalendar();
+function openTaskModal(task = null) {
+    editingTaskId = task?.id || null;
+    document.getElementById("taskModalTitle").textContent = task ? "Редактировать задачу" : "Новая задача";
+    taskTitleInput.value = task?.title || "";
+    taskDescriptionInput.value = task?.description || "";
+    taskDueDateInput.value = task?.dueDate || "";
+    taskDueTimeInput.value = task?.dueTime || "";
+    taskPriorityInput.value = task?.priority || "normal";
+    taskModal.hidden = false;
+    taskTitleInput.focus();
+}
+
+document.getElementById("addTask")?.addEventListener("click", () => openTaskModal());
+document.getElementById("closeTaskModal")?.addEventListener("click", () => { taskModal.hidden = true; });
+taskModal?.addEventListener("click", event => { if (event.target === taskModal) taskModal.hidden = true; });
+document.getElementById("saveTask")?.addEventListener("click", () => {
+    const title = taskTitleInput.value.trim();
+    if (!title) { alert("Введи название задачи"); taskTitleInput.focus(); return; }
+    const data = {
+        title,
+        description: taskDescriptionInput.value.trim(),
+        dueDate: taskDueDateInput.value,
+        dueTime: taskDueTimeInput.value,
+        priority: taskPriorityInput.value
+    };
+    if (editingTaskId) {
+        const task = tasks.find(item => item.id === editingTaskId);
+        if (!task) return;
+        Object.assign(task, data, { updatedAt:new Date().toISOString() });
+    } else {
+        tasks.push({ id:`task-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, ...data, completed:false, createdAt:new Date().toISOString() });
     }
+    saveTasks();
+    taskModal.hidden = true;
+    renderTasks();
 });
 
-// Начальная отрисовка
-renderCalendar();
+document.querySelectorAll("[data-task-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+        currentTaskFilter = button.dataset.taskFilter;
+        document.querySelectorAll("[data-task-filter]").forEach(item => item.classList.toggle("active", item === button));
+        renderTasks();
+    });
+});
 
+
+// ==============================
+// НАВИГАЦИЯ
+// ==============================
 
 const homePage = document.getElementById("homePage");
 const contentPage = document.getElementById("contentPage");
@@ -1482,7 +1580,6 @@ const pageNames = {
     settings: "Настройки"
 };
 
-
 function openPage(page) {
     if (!pageNames[page]) return;
 
@@ -1491,23 +1588,22 @@ function openPage(page) {
     pageTitle.textContent = pageNames[page];
 
     const financePage = document.getElementById("financePage");
+    const calendarPage = document.getElementById("calendarPage");
+    const tasksPageElement = document.getElementById("tasksPage");
     const oldPlaceholder = document.getElementById("pagePlaceholder");
 
     oldPlaceholder?.remove();
 
     financePage.hidden = page !== "finance";
-
-    if (calendarPage) {
-        calendarPage.hidden = page !== "calendar";
-    }
+    if (calendarPage) calendarPage.hidden = page !== "calendar";
+    if (tasksPageElement) tasksPageElement.hidden = page !== "tasks";
 
     if (page === "finance") {
         showFinanceMenu();
-
     } else if (page === "calendar") {
-        pageTitle.textContent = "Календарь";
         renderCalendar();
-
+    } else if (page === "tasks") {
+        renderTasks();
     } else {
         const placeholder = document.createElement("p");
         placeholder.id = "pagePlaceholder";
@@ -1520,7 +1616,6 @@ function openPage(page) {
 
     window.scrollTo(0, 0);
 }
-
 
 
 function showFinanceMenu() {

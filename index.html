@@ -692,6 +692,72 @@
                 </div>
             </div>
 
+            <section id="tasksPage" class="tasks-page" hidden>
+                <div class="tasks-overview">
+                    <div>
+                        <span class="tasks-eyebrow">CONTROL / TASK MANAGER</span>
+                        <h3>Твои задачи</h3>
+                        <p>Собери планы в одном месте и двигайся по порядку.</p>
+                    </div>
+                    <div class="tasks-counter"><strong id="tasksRemaining">0</strong><span>активных</span></div>
+                </div>
+
+                <div class="tasks-progress-card">
+                    <div class="tasks-progress-heading"><span>ПРОГРЕСС</span><strong id="tasksProgressText">0%</strong></div>
+                    <div class="tasks-progress-track"><div id="tasksProgressFill"></div></div>
+                    <small id="tasksProgressCaption">Пока нет выполненных задач</small>
+                </div>
+
+                <div class="tasks-toolbar">
+                    <div class="tasks-filters" role="group" aria-label="Фильтр задач">
+                        <button type="button" class="active" data-task-filter="all">Все</button>
+                        <button type="button" data-task-filter="active">Активные</button>
+                        <button type="button" data-task-filter="completed">Готово</button>
+                    </div>
+                    <button type="button" id="addTask" class="tasks-add-button"><span>＋</span> Новая задача</button>
+                </div>
+
+                <div id="tasksList" class="tasks-list"></div>
+            </section>
+
+            <div id="taskModal" class="modal" hidden>
+                <div class="modal-content task-modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <span class="modal-eyebrow">CONTROL / TASKS</span>
+                            <h3 id="taskModalTitle">Новая задача</h3>
+                        </div>
+                        <button type="button" id="closeTaskModal">✕</button>
+                    </div>
+
+                    <label for="taskTitle">НАЗВАНИЕ</label>
+                    <input id="taskTitle" class="task-form-input" type="text" maxlength="90" placeholder="Например, закончить проект">
+
+                    <label for="taskDescription">ОПИСАНИЕ</label>
+                    <textarea id="taskDescription" class="task-form-input" rows="3" maxlength="600" placeholder="Что нужно сделать? (необязательно)"></textarea>
+
+                    <div class="task-form-row">
+                        <div>
+                            <label for="taskDueDate">СРОК</label>
+                            <input id="taskDueDate" class="task-form-input" type="date">
+                        </div>
+                        <div>
+                            <label for="taskDueTime">ВРЕМЯ</label>
+                            <input id="taskDueTime" class="task-form-input" type="time">
+                        </div>
+                    </div>
+
+                    <label for="taskPriority">ПРИОРИТЕТ</label>
+                    <select id="taskPriority" class="task-form-input">
+                        <option value="normal">Обычный</option>
+                        <option value="high">Высокий</option>
+                        <option value="low">Низкий</option>
+                    </select>
+
+                    <button type="button" id="saveTask" class="task-save-button">Сохранить задачу</button>
+                </div>
+            </div>
+
             <div id="transactionModal" class="modal" hidden>
                 <div class="modal-content">
 
