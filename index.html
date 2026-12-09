@@ -40,7 +40,7 @@
         <section class="section">
             <div class="section-heading">
                 <h2>Рабочее пространство</h2>
-                <span>01 — 07</span>
+                <span>01 — 06</span>
             </div>
 
             <div class="modules">
@@ -53,13 +53,7 @@
                 <button class="module" data-page="calendar">
                     <span class="module-icon">▦</span>
                     <strong>Календарь</strong>
-                    <small>События и планы</small>
-                </button>
-
-                <button class="module" data-page="tasks">
-                    <span class="module-icon">☷</span>
-                    <strong>Задачи</strong>
-                    <small>Твои дела</small>
+                    <small>События и задачи</small>
                 </button>
 
                 <button class="module" data-page="goals">
@@ -631,7 +625,7 @@
                 <div class="calendar-topbar">
                     <div>
                         <span class="calendar-eyebrow">CONTROL / PLANNER</span>
-                        <h3>Твой календарь</h3>
+                        <h3>Твоё планирование</h3>
                     </div>
                     <button type="button" id="calendarToday" class="calendar-today">Сегодня</button>
                 </div>
@@ -650,15 +644,44 @@
 
                 <div class="calendar-day-heading">
                     <div>
-                        <span class="calendar-eyebrow">ПЛАН НА ДЕНЬ</span>
+                        <span class="calendar-eyebrow">СОБЫТИЯ НА ДЕНЬ</span>
                         <h3 id="calendarSelectedDate"></h3>
                     </div>
                     <button type="button" id="addCalendarEvent" class="calendar-add-button">
-                        <span>＋</span> Добавить
+                        <span>＋</span> Событие
                     </button>
                 </div>
 
                 <div id="calendarEvents" class="calendar-events"></div>
+
+                <section class="planner-tasks-section">
+                <div class="tasks-overview planner-tasks-overview">
+                    <div>
+                        <span class="tasks-eyebrow">CONTROL / TASK MANAGER</span>
+                        <h3>Список задач</h3>
+                        <p>Собери планы в одном месте и двигайся по порядку.</p>
+                    </div>
+                    <div class="tasks-counter"><strong id="tasksRemaining">0</strong><span>активных</span></div>
+                </div>
+
+                <div class="tasks-progress-card">
+                    <div class="tasks-progress-heading"><span>ПРОГРЕСС</span><strong id="tasksProgressText">0%</strong></div>
+                    <div class="tasks-progress-track"><div id="tasksProgressFill"></div></div>
+                    <small id="tasksProgressCaption">Пока нет выполненных задач</small>
+                </div>
+
+                <div class="tasks-toolbar">
+                    <div class="tasks-filters" role="group" aria-label="Фильтр задач">
+                        <button type="button" class="active" data-task-filter="all">Все</button>
+                        <button type="button" data-task-filter="active">Активные</button>
+                        <button type="button" data-task-filter="completed">Готово</button>
+                    </div>
+                    <button type="button" id="addTask" class="tasks-add-button"><span>＋</span> Новая задача</button>
+                </div>
+
+                <div id="tasksList" class="tasks-list"></div>
+            
+                </section>
             </section>
 
             <div id="calendarEventModal" class="modal" hidden>
@@ -691,34 +714,6 @@
                     <button type="button" id="saveCalendarEvent" class="calendar-save-button">Сохранить событие</button>
                 </div>
             </div>
-
-            <section id="tasksPage" class="tasks-page" hidden>
-                <div class="tasks-overview">
-                    <div>
-                        <span class="tasks-eyebrow">CONTROL / TASK MANAGER</span>
-                        <h3>Твои задачи</h3>
-                        <p>Собери планы в одном месте и двигайся по порядку.</p>
-                    </div>
-                    <div class="tasks-counter"><strong id="tasksRemaining">0</strong><span>активных</span></div>
-                </div>
-
-                <div class="tasks-progress-card">
-                    <div class="tasks-progress-heading"><span>ПРОГРЕСС</span><strong id="tasksProgressText">0%</strong></div>
-                    <div class="tasks-progress-track"><div id="tasksProgressFill"></div></div>
-                    <small id="tasksProgressCaption">Пока нет выполненных задач</small>
-                </div>
-
-                <div class="tasks-toolbar">
-                    <div class="tasks-filters" role="group" aria-label="Фильтр задач">
-                        <button type="button" class="active" data-task-filter="all">Все</button>
-                        <button type="button" data-task-filter="active">Активные</button>
-                        <button type="button" data-task-filter="completed">Готово</button>
-                    </div>
-                    <button type="button" id="addTask" class="tasks-add-button"><span>＋</span> Новая задача</button>
-                </div>
-
-                <div id="tasksList" class="tasks-list"></div>
-            </section>
 
             <div id="taskModal" class="modal" hidden>
                 <div class="modal-content task-modal-content">
@@ -755,6 +750,62 @@
                     </select>
 
                     <button type="button" id="saveTask" class="task-save-button">Сохранить задачу</button>
+                </div>
+            </div>
+
+            <section id="goalsPage" class="goals-page" hidden>
+                <div class="goals-overview">
+                    <div>
+                        <span class="goals-eyebrow">CONTROL / PERSONAL GOALS</span>
+                        <h3>Твои цели</h3>
+                        <p>Разбивай большие планы на понятные шаги и следи за движением вперёд.</p>
+                    </div>
+                    <div class="goals-counter"><strong id="goalsActiveCount">0</strong><span>активных</span></div>
+                </div>
+
+                <div class="goals-summary">
+                    <div class="goals-summary-top"><span>ОБЩИЙ ПРОГРЕСС</span><strong id="goalsOverallProgress">0%</strong></div>
+                    <div class="goals-progress-track"><div id="goalsOverallFill"></div></div>
+                    <small id="goalsSummaryCaption">Добавь первую цель, чтобы начать.</small>
+                </div>
+
+                <div class="goals-toolbar">
+                    <div class="goals-filters" role="group" aria-label="Фильтр целей">
+                        <button type="button" class="active" data-goal-filter="all">Все</button>
+                        <button type="button" data-goal-filter="active">Активные</button>
+                        <button type="button" data-goal-filter="completed">Достигнуты</button>
+                    </div>
+                    <button type="button" id="addGoal" class="goals-add-button"><span>＋</span> Новая цель</button>
+                </div>
+
+                <div id="goalsList" class="goals-list"></div>
+            </section>
+
+            <div id="goalModal" class="modal" hidden>
+                <div class="modal-content goal-modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <span class="modal-eyebrow">CONTROL / GOALS</span>
+                            <h3 id="goalModalTitle">Новая цель</h3>
+                        </div>
+                        <button type="button" id="closeGoalModal">✕</button>
+                    </div>
+
+                    <label for="goalTitle">НАЗВАНИЕ ЦЕЛИ</label>
+                    <input id="goalTitle" class="goal-form-input" type="text" maxlength="90" placeholder="Например, запустить свой проект">
+
+                    <label for="goalDescription">ОПИСАНИЕ</label>
+                    <textarea id="goalDescription" class="goal-form-input" rows="3" maxlength="600" placeholder="Что для тебя будет результатом? (необязательно)"></textarea>
+
+                    <label for="goalDeadline">ЖЕЛАЕМЫЙ СРОК</label>
+                    <input id="goalDeadline" class="goal-form-input" type="date">
+
+                    <div class="goal-progress-edit">
+                        <label for="goalProgress">ТЕКУЩИЙ ПРОГРЕСС</label>
+                        <div><input id="goalProgress" class="goal-form-input" type="number" min="0" max="100" step="1" value="0"><span>%</span></div>
+                    </div>
+
+                    <button type="button" id="saveGoal" class="goal-save-button">Сохранить цель</button>
                 </div>
             </div>
 

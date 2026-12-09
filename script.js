@@ -1182,6 +1182,9 @@ function renderCalendar() {
         const date = new Date(year, month, 1 - mondayOffset + index);
         const dateString = getLocalDateString(date);
         const dayEvents = calendarEvents.some(item => item.date === dateString);
+        const dayTasks = Array.isArray(tasks) && tasks.some(
+            item => item.dueDate === dateString && !item.completed
+        );
 
         const button = document.createElement("button");
         button.type = "button";
@@ -1191,20 +1194,22 @@ function renderCalendar() {
         if (date.getMonth() !== month) button.classList.add("outside");
         if (dateString === today) button.classList.add("today");
         if (dateString === calendarSelectedDate) button.classList.add("selected");
-        if (dayEvents) button.classList.add("has-events");
+        if (dayEvents || dayTasks) button.classList.add("has-events");
+        if (dayEvents && dayTasks) button.classList.add("has-events-and-tasks");
+        else if (dayTasks) button.classList.add("has-tasks");
 
         button.setAttribute("aria-label", formatCalendarDate(dateString));
         button.addEventListener("click", () => {
             calendarSelectedDate = dateString;
             calendarViewDate = new Date(date.getFullYear(), date.getMonth(), 1);
             renderCalendar();
-            renderCalendarEvents();
         });
 
         calendarGrid.appendChild(button);
     }
 
     renderCalendarEvents();
+    renderTasks();
 }
 
 function renderCalendarEvents() {
@@ -1388,7 +1393,6 @@ if (!Array.isArray(tasks)) tasks = [];
 let currentTaskFilter = "all";
 let editingTaskId = null;
 
-const tasksPage = document.getElementById("tasksPage");
 const tasksList = document.getElementById("tasksList");
 const taskModal = document.getElementById("taskModal");
 const taskTitleInput = document.getElementById("taskTitle");
@@ -1468,6 +1472,7 @@ function renderTasks() {
             task.completedAt = task.completed ? new Date().toISOString() : null;
             saveTasks();
             renderTasks();
+            renderCalendar();
         });
 
         const main = document.createElement("div");
@@ -1507,6 +1512,7 @@ function renderTasks() {
             tasks = tasks.filter(item => item.id !== task.id);
             saveTasks();
             renderTasks();
+            renderCalendar();
         });
         actions.append(edit, remove);
         card.append(check, main, actions);
@@ -1519,7 +1525,7 @@ function openTaskModal(task = null) {
     document.getElementById("taskModalTitle").textContent = task ? "Редактировать задачу" : "Новая задача";
     taskTitleInput.value = task?.title || "";
     taskDescriptionInput.value = task?.description || "";
-    taskDueDateInput.value = task?.dueDate || "";
+    taskDueDateInput.value = task?.dueDate || calendarSelectedDate;
     taskDueTimeInput.value = task?.dueTime || "";
     taskPriorityInput.value = task?.priority || "normal";
     taskModal.hidden = false;
@@ -1549,6 +1555,7 @@ document.getElementById("saveTask")?.addEventListener("click", () => {
     saveTasks();
     taskModal.hidden = true;
     renderTasks();
+    renderCalendar();
 });
 
 document.querySelectorAll("[data-task-filter]").forEach(button => {
@@ -1556,6 +1563,128 @@ document.querySelectorAll("[data-task-filter]").forEach(button => {
         currentTaskFilter = button.dataset.taskFilter;
         document.querySelectorAll("[data-task-filter]").forEach(item => item.classList.toggle("active", item === button));
         renderTasks();
+    });
+});
+
+
+// ==============================
+// ЦЕЛИ — ЛОКАЛЬНОЕ ХРАНЕНИЕ
+// ==============================
+
+let goals = loadStorage("controlGoals", []);
+if (!Array.isArray(goals)) goals = [];
+let currentGoalFilter = "all";
+let editingGoalId = null;
+const goalsList = document.getElementById("goalsList");
+const goalModal = document.getElementById("goalModal");
+const goalTitleInput = document.getElementById("goalTitle");
+const goalDescriptionInput = document.getElementById("goalDescription");
+const goalDeadlineInput = document.getElementById("goalDeadline");
+const goalProgressInput = document.getElementById("goalProgress");
+
+function saveGoals() { saveStorage("controlGoals", goals); }
+
+function formatGoalDeadline(value) {
+    if (!value) return "Без срока";
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return "Дата не указана";
+    const today = getLocalDateString();
+    if (value === today) return "Срок сегодня";
+    const tomorrow = getLocalDateString(new Date(Date.now() + 86400000));
+    if (value === tomorrow) return "Срок завтра";
+    return `До ${date.toLocaleDateString("ru-RU", { day:"numeric", month:"long", year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined })}`;
+}
+
+function renderGoals() {
+    if (!goalsList) return;
+    goalsList.innerHTML = "";
+    const completed = goals.filter(goal => Number(goal.progress) >= 100).length;
+    const active = goals.length - completed;
+    const average = goals.length ? Math.round(goals.reduce((sum, goal) => sum + Math.min(100, Math.max(0, Number(goal.progress) || 0)), 0) / goals.length) : 0;
+    document.getElementById("goalsActiveCount").textContent = String(active);
+    document.getElementById("goalsOverallProgress").textContent = `${average}%`;
+    document.getElementById("goalsOverallFill").style.width = `${average}%`;
+    document.getElementById("goalsSummaryCaption").textContent = goals.length ? `Достигнуто ${completed} из ${goals.length} целей` : "Добавь первую цель, чтобы начать.";
+
+    const visible = goals.filter(goal => {
+        const done = Number(goal.progress) >= 100;
+        if (currentGoalFilter === "active") return !done;
+        if (currentGoalFilter === "completed") return done;
+        return true;
+    }).sort((a, b) => {
+        const aDone = Number(a.progress) >= 100, bDone = Number(b.progress) >= 100;
+        if (aDone !== bDone) return aDone ? 1 : -1;
+        const aDate = a.deadline || "9999-12-31", bDate = b.deadline || "9999-12-31";
+        return aDate.localeCompare(bDate);
+    });
+
+    if (!visible.length) {
+        const empty = document.createElement("div");
+        empty.className = "goal-empty";
+        empty.textContent = currentGoalFilter === "completed" ? "Достигнутые цели появятся здесь." : currentGoalFilter === "active" ? "Активных целей пока нет." : "Пока целей нет. Добавь первую и начни отслеживать прогресс.";
+        goalsList.appendChild(empty);
+        return;
+    }
+
+    visible.forEach(goal => {
+        const progress = Math.min(100, Math.max(0, Number(goal.progress) || 0));
+        const card = document.createElement("article");
+        card.className = `goal-card${progress >= 100 ? " completed" : ""}`;
+        const top = document.createElement("div"); top.className = "goal-card-top";
+        const titleWrap = document.createElement("div"); titleWrap.className = "goal-card-title-wrap";
+        const title = document.createElement("h4"); title.textContent = goal.title;
+        const status = document.createElement("span"); status.className = `goal-status${progress >= 100 ? " done" : ""}`; status.textContent = progress >= 100 ? "Достигнута" : "В процессе";
+        titleWrap.append(title, status);
+        const actions = document.createElement("div"); actions.className = "goal-actions";
+        const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "✎"; edit.title = "Редактировать"; edit.addEventListener("click", () => openGoalModal(goal));
+        const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Удалить"; remove.addEventListener("click", () => {
+            if (!confirm(`Удалить цель «${goal.title}»?`)) return;
+            goals = goals.filter(item => item.id !== goal.id); saveGoals(); renderGoals();
+        });
+        actions.append(edit, remove); top.append(titleWrap, actions); card.appendChild(top);
+        if (goal.description) { const desc = document.createElement("p"); desc.className = "goal-description"; desc.textContent = goal.description; card.appendChild(desc); }
+        const meta = document.createElement("div"); meta.className = "goal-meta"; meta.textContent = `◷ ${formatGoalDeadline(goal.deadline)}`; card.appendChild(meta);
+        const progressHead = document.createElement("div"); progressHead.className = "goal-progress-heading";
+        const progressLabel = document.createElement("span"); progressLabel.textContent = "ПРОГРЕСС";
+        const progressValue = document.createElement("strong"); progressValue.textContent = `${progress}%`; progressHead.append(progressLabel, progressValue); card.appendChild(progressHead);
+        const track = document.createElement("div"); track.className = "goal-progress-track"; const fill = document.createElement("div"); fill.style.width = `${progress}%`; track.appendChild(fill); card.appendChild(track);
+        goalsList.appendChild(card);
+    });
+}
+
+function openGoalModal(goal = null) {
+    editingGoalId = goal?.id || null;
+    document.getElementById("goalModalTitle").textContent = goal ? "Редактировать цель" : "Новая цель";
+    goalTitleInput.value = goal?.title || "";
+    goalDescriptionInput.value = goal?.description || "";
+    goalDeadlineInput.value = goal?.deadline || "";
+    goalProgressInput.value = String(goal?.progress ?? 0);
+    goalModal.hidden = false; goalTitleInput.focus();
+}
+
+document.getElementById("addGoal")?.addEventListener("click", () => openGoalModal());
+document.getElementById("closeGoalModal")?.addEventListener("click", () => { goalModal.hidden = true; });
+goalModal?.addEventListener("click", event => { if (event.target === goalModal) goalModal.hidden = true; });
+document.getElementById("saveGoal")?.addEventListener("click", () => {
+    const title = goalTitleInput.value.trim();
+    if (!title) { alert("Введи название цели"); goalTitleInput.focus(); return; }
+    const rawProgress = Number(goalProgressInput.value);
+    if (!Number.isFinite(rawProgress) || rawProgress < 0 || rawProgress > 100) { alert("Прогресс должен быть от 0 до 100%"); goalProgressInput.focus(); return; }
+    const data = { title, description:goalDescriptionInput.value.trim(), deadline:goalDeadlineInput.value, progress:Math.round(rawProgress) };
+    if (editingGoalId) {
+        const goal = goals.find(item => item.id === editingGoalId); if (!goal) return;
+        Object.assign(goal, data, { updatedAt:new Date().toISOString() });
+    } else {
+        goals.push({ id:`goal-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, ...data, createdAt:new Date().toISOString() });
+    }
+    saveGoals(); goalModal.hidden = true; renderGoals();
+});
+
+document.querySelectorAll("[data-goal-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+        currentGoalFilter = button.dataset.goalFilter;
+        document.querySelectorAll("[data-goal-filter]").forEach(item => item.classList.toggle("active", item === button));
+        renderGoals();
     });
 });
 
@@ -1572,7 +1701,6 @@ const pageContent = document.getElementById("pageContent");
 const pageNames = {
     finance: "Финансы",
     calendar: "Календарь",
-    tasks: "Задачи",
     goals: "Цели",
     notes: "Заметки",
     analytics: "Аналитика",
@@ -1589,21 +1717,22 @@ function openPage(page) {
 
     const financePage = document.getElementById("financePage");
     const calendarPage = document.getElementById("calendarPage");
-    const tasksPageElement = document.getElementById("tasksPage");
+    const goalsPageElement = document.getElementById("goalsPage");
     const oldPlaceholder = document.getElementById("pagePlaceholder");
 
     oldPlaceholder?.remove();
 
     financePage.hidden = page !== "finance";
     if (calendarPage) calendarPage.hidden = page !== "calendar";
-    if (tasksPageElement) tasksPageElement.hidden = page !== "tasks";
+    if (goalsPageElement) goalsPageElement.hidden = page !== "goals";
 
     if (page === "finance") {
         showFinanceMenu();
     } else if (page === "calendar") {
         renderCalendar();
-    } else if (page === "tasks") {
         renderTasks();
+    } else if (page === "goals") {
+        renderGoals();
     } else {
         const placeholder = document.createElement("p");
         placeholder.id = "pagePlaceholder";
